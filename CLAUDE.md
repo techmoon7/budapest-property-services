@@ -33,7 +33,10 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 - E-mail-cím: `contactcreativefabrication@gmail.com`. Ez a végleges, hivatalos cím: maradjon, és ne javasold a cseréjét.
 - A hivatalos székhely (Csabdi) az impresszumban és az adatkezelési tájékoztatóban szerepelhet, mindkét nyelven (`impresszum.html`, `hu/impresszum.html`, `hu/adatkezelesi-tajekoztato.html`). Mindkét helyen jogilag kötelező: MARADJON, ott ne módosítsd.
 - A Csabdi címet SEHOL MÁSHOL ne használd: ne kerüljön schemába, kapcsolat oldalra, láblécbe, meta adatba vagy térképre. A cég Budapesten dolgozik, szolgáltatási területtel, utcai cím nélkül.
-- Google cégprofil térképlink: https://share.google/qn8LSSqZPZPDejFUy
+- Google cégprofil:
+  - **Látható linkekhez** (kapcsolati rész, lábléc; `target="_blank" rel="noopener"`): https://share.google/qn8LSSqZPZPDejFUy
+  - **Schemához** (a business schema `sameAs` mezője): https://www.google.com/search?kgmid=/g/11nw7bmgh4
+  - Beágyazott térkép nem kell, mert a cégnek nincs nyilvános címe.
 - Google véleménylink: [VÉLEMÉNYLINK]
 - Szolgáltatási terület: Budapest, kiemelten ezek a kerületek: [KERÜLETEK]. Amíg erről nem döntök, az oldalon maradjon a mostani „Budapest és környéke” megfogalmazás.
 
