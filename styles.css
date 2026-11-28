@@ -2962,9 +2962,13 @@ body.nav-menu-open .mobile-cta {
     background: rgba(255, 250, 242, 0.86);
     box-shadow: none;
     opacity: 1;
-    pointer-events: auto;
+    /* Follow the mobile nav panel: hidden and not tappable while the panel is closed,
+       visible and tappable while it is open. Forcing visible/auto here used to leave the
+       closed menu invisible but tappable over the page content. */
+    pointer-events: inherit;
     transform: none;
-    visibility: visible;
+    transition: none;
+    visibility: inherit;
   }
 
   .header[data-nav-enhanced="true"] .nav-dropdown.mobile-collapsed .nav-dropdown-menu {
