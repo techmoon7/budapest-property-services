@@ -27,11 +27,13 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 ## Cégadatok
 
 - Cégnév mindenhol pontosan: **Budapest Property Services**
-- Telefonszám mindenhol ugyanabban a formában: [TELEFONSZÁM]
+- Telefonszám mindenhol ugyanabban a formában:
+  - látható szövegben: **+36 20 667 1832**
+  - `tel:` linkben és schemában (`"telephone"`): `+36206671832` (pl. `href="tel:+36206671832"`)
 - Az impresszumban szereplő hivatalos székhely (Csabdi) MARADJON az impresszumban, ott ne módosítsd.
 - A Csabdi címet SEHOL MÁSHOL ne használd: ne kerüljön schemába, kapcsolat oldalra, láblécbe, meta adatba vagy térképre. A cég Budapesten dolgozik, szolgáltatási területtel, utcai cím nélkül.
 - Google cégprofil térképlink: [TÉRKÉPLINK]
 - Google véleménylink: [VÉLEMÉNYLINK]
 - Szolgáltatási terület: Budapest, kiemelten ezek a kerületek: [KERÜLETEK]
 
-> Amíg a fenti szögletes zárójeles értékek helyőrzők, ne írd be őket az oldalba, és ne találj ki helyettük adatot – kérdezz rá.
+> A térképlinket, a véleménylinket és a kerületeket akkor adom meg, amikor egy feladathoz kellenek. Addig a szögletes zárójeles helyőrzőket ne írd be az oldalba, és ne találj ki helyettük adatot – kérdezz rá.
