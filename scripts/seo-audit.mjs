@@ -254,6 +254,32 @@ for (const url of sitemapUrls) {
   if (!expectedUrls.includes(url)) fail(`sitemap.xml: unexpected ${url}`);
 }
 
+// 404 page: GitHub Pages serves /404.html for every missing URL (also under /hu/).
+// It must exist, stay out of the index and the sitemap, and use root-absolute paths.
+{
+  const notFoundFile = "404.html";
+  if (!fs.existsSync(path.join(root, notFoundFile))) fail(`${notFoundFile}: file missing`);
+  else {
+    const html = read(notFoundFile);
+    const head = html.match(/<head[\s\S]*?<\/head>/i)?.[0] || "";
+    const robotsTags = tags(head, /<meta\s+name=["']robots["'][^>]*>/gi);
+    if (robotsTags.length !== 1 || !/\bnoindex\b/i.test(attr(robotsTags[0] || "", "content"))) fail(`${notFoundFile}: robots meta must be noindex`);
+    if (/<link\s+rel=["']canonical["']/i.test(head)) fail(`${notFoundFile}: must not carry a canonical`);
+    if (/<link\s+rel=["']alternate["'][^>]*hreflang/i.test(head)) fail(`${notFoundFile}: must not carry hreflang alternates`);
+    const h1Count = tags(html, /<h1\b[\s\S]*?<\/h1>/gi).length;
+    if (h1Count !== 1) fail(`${notFoundFile}: expected exactly one H1, found ${h1Count}`);
+    for (const tag of tags(html, /<(?:a|link|script|img)\b[^>]*(?:href|src)=["'][^"']*["'][^>]*>/gi)) {
+      const value = attr(tag, "href") || attr(tag, "src");
+      if (/^(https?:|tel:|mailto:|#)/i.test(value)) continue;
+      if (!value.startsWith("/")) fail(`${notFoundFile}: path must be root-absolute: ${value}`);
+      const target = value.split("#")[0].split("?")[0];
+      const file = target.endsWith("/") ? `${target.slice(1)}index.html` : target.slice(1);
+      if (!fs.existsSync(path.join(root, file))) fail(`${notFoundFile}: broken link ${value}`);
+    }
+  }
+  if (sitemapUrls.some((url) => /\/404(\.html)?$/.test(url))) fail("sitemap.xml: 404 page must not be listed");
+}
+
 const robots = read("robots.txt");
 if (!/Sitemap:\s*https:\/\/budapestpropertyservices\.hu\/sitemap\.xml/i.test(robots)) fail("robots.txt: missing sitemap directive");
 if (/Disallow:\s*\/hu/i.test(robots)) fail("robots.txt: /hu is blocked");
