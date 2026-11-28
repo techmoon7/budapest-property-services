@@ -30,10 +30,15 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 - Telefonszám mindenhol ugyanabban a formában:
   - látható szövegben: **+36 20 667 1832**
   - `tel:` linkben és schemában (`"telephone"`): `+36206671832` (pl. `href="tel:+36206671832"`)
-- Az impresszumban szereplő hivatalos székhely (Csabdi) MARADJON az impresszumban, ott ne módosítsd.
+- E-mail-cím: `contactcreativefabrication@gmail.com`. Ez a végleges, hivatalos cím: maradjon, és ne javasold a cseréjét.
+- A hivatalos székhely (Csabdi) az impresszumban és az adatkezelési tájékoztatóban szerepelhet, mindkét nyelven (`impresszum.html`, `hu/impresszum.html`, `hu/adatkezelesi-tajekoztato.html`). Mindkét helyen jogilag kötelező: MARADJON, ott ne módosítsd.
 - A Csabdi címet SEHOL MÁSHOL ne használd: ne kerüljön schemába, kapcsolat oldalra, láblécbe, meta adatba vagy térképre. A cég Budapesten dolgozik, szolgáltatási területtel, utcai cím nélkül.
 - Google cégprofil térképlink: [TÉRKÉPLINK]
 - Google véleménylink: [VÉLEMÉNYLINK]
-- Szolgáltatási terület: Budapest, kiemelten ezek a kerületek: [KERÜLETEK]
+- Szolgáltatási terület: Budapest, kiemelten ezek a kerületek: [KERÜLETEK]. Amíg erről nem döntök, az oldalon maradjon a mostani „Budapest és környéke” megfogalmazás.
+
+## Search Console
+
+- A Search Console tulajdon domainszinten, DNS-sel van ellenőrizve. A `googlee1937f476d8ef491.html` fájlra nincs szükség: ne nyúlj hozzá, és ne tedd be a `pages.yml` másolási listájába.
 
 > A térképlinket, a véleménylinket és a kerületeket akkor adom meg, amikor egy feladathoz kellenek. Addig a szögletes zárójeles helyőrzőket ne írd be az oldalba, és ne találj ki helyettük adatot – kérdezz rá.
