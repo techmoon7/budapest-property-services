@@ -318,6 +318,50 @@ for (const url of sitemapUrls) {
   checkAnchors("404.html", "footer", profileAnchor(notFound.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] || ""), 2);
 }
 
+// Mobile/tablet navigation (<= 1120px): the dropdown menu sits inside the fixed nav panel.
+// It must inherit the panel's visibility and pointer-events. Forcing `visible` / `auto` on it
+// leaves the closed menu invisible but tappable over the page content.
+{
+  const css = read("styles.css");
+  const rules = [];
+  const stack = [];
+  let prelude = "";
+  for (let index = 0; index < css.length; index += 1) {
+    const char = css[index];
+    if (char === "/" && css[index + 1] === "*") {
+      index = css.indexOf("*/", index + 2) + 1;
+      continue;
+    }
+    if (char === "{") {
+      stack.push({ prelude: prelude.trim(), start: index + 1 });
+      prelude = "";
+    } else if (char === "}") {
+      const block = stack.pop();
+      if (block) rules.push({ prelude: block.prelude, body: css.slice(block.start, index), parents: stack.map((item) => item.prelude) });
+      prelude = "";
+    } else if (char === ";" && !stack.length) {
+      prelude = "";
+    } else {
+      prelude += char;
+    }
+  }
+  const mobileDropdownRules = rules.filter(
+    (rule) =>
+      rule.prelude === '.header[data-nav-enhanced="true"] .nav-dropdown-menu' &&
+      rule.parents.some((parent) => /@media\s*\(max-width:\s*1120px\)/.test(parent))
+  );
+  if (!mobileDropdownRules.length) fail("styles.css: mobile .nav-dropdown-menu rule (max-width: 1120px) not found");
+  for (const rule of mobileDropdownRules) {
+    const body = rule.body.replace(/\/\*[\s\S]*?\*\//g, "");
+    if (/visibility:\s*visible/.test(body) || /pointer-events:\s*auto/.test(body)) {
+      fail("styles.css: mobile .nav-dropdown-menu must not force visibility: visible / pointer-events: auto (closed menu becomes tappable)");
+    }
+    if (!/visibility:\s*inherit/.test(body) || !/pointer-events:\s*inherit/.test(body)) {
+      fail("styles.css: mobile .nav-dropdown-menu must inherit visibility and pointer-events from the nav panel");
+    }
+  }
+}
+
 // Scroll reveal must never leave content invisible without JS (or if script.js fails):
 // [data-reveal] is hidden only under html.bps-reveal, which an inline <head> bootstrap
 // sets and removes again if script.js errors or the reveal logic has not started in 4s.
