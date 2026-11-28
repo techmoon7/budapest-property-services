@@ -41,4 +41,12 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 
 - A Search Console tulajdon domainszinten, DNS-sel van ellenőrizve. A `googlee1937f476d8ef491.html` fájlra nincs szükség: ne nyúlj hozzá, és ne tedd be a `pages.yml` másolási listájába.
 
+## Későbbi feladatok
+
+Feljegyzett, még nem javított hibák. Mindegyikhez előbb terv kell, a jóváhagyásom előtt ne javítsd.
+
+- **Fejléc menü JS nélkül vagy hibás `script.js` mellett.** Mobilon JS nélkül a menü (`.header .nav`) zárt és nem nyitható, mert a hamburger gombot a `script.js` építi. Ha a JS be van kapcsolva, de a `script.js` nem fut le, a `styles.css` `@media (scripting: enabled)` szabálya (`.header[data-nav-static] .nav { visibility: hidden }`) asztalon is rejtve hagyja a menüt.
+- **Főoldali összehasonlító kártya (`.compare-card`, `index.html`, `hu/index.html`).** JS nélkül a „Before/After” feliratok rejtve maradnak.
+- **Angol címkék a magyar szolgáltatásoldalakon.** A „HU / EN” mellett álló „Photos” címke (a `hu/takaritas-budapest.html`-ben már „Fotók”) még angol ezeken: `hu/ezermester-budapest.html`, `hu/ingatlan-karbantartas-budapest.html`, `hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html`, `hu/kertfenntartas-budapest.html`, `hu/szobafestes-faljavitas-budapest.html`. A `hu/takaritas-budapest.html` díszítő ikonfeliratai (`card-icon`: Photos, Before, After, Kitchen, Bath, Dust, Glass, Rooms, Ready) is angolok.
+
 > A térképlinket, a véleménylinket és a kerületeket akkor adom meg, amikor egy feladathoz kellenek. Addig a szögletes zárójeles helyőrzőket ne írd be az oldalba, és ne találj ki helyettük adatot – kérdezz rá.

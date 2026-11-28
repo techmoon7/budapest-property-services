@@ -280,6 +280,31 @@ for (const url of sitemapUrls) {
   if (sitemapUrls.some((url) => /\/404(\.html)?$/.test(url))) fail("sitemap.xml: 404 page must not be listed");
 }
 
+// Scroll reveal must never leave content invisible without JS (or if script.js fails):
+// [data-reveal] is hidden only under html.bps-reveal, which an inline <head> bootstrap
+// sets and removes again if script.js errors or the reveal logic has not started in 4s.
+{
+  const htmlFiles = [
+    ...fs.readdirSync(root).filter((name) => name.endsWith(".html")),
+    ...fs.readdirSync(path.join(root, "hu")).filter((name) => name.endsWith(".html")).map((name) => `hu/${name}`),
+  ];
+  for (const file of htmlFiles) {
+    const html = read(file);
+    if (!/<[^>]*\sdata-reveal(?=[\s>=\/])/i.test(html)) continue;
+    const head = html.match(/<head[\s\S]*?<\/head>/i)?.[0] || "";
+    const bootstrap = [...head.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((match) => match[1]).find((code) => code.includes('"bps-reveal"'));
+    if (!bootstrap) fail(`${file}: uses data-reveal but the bps-reveal bootstrap is missing from <head>`);
+    else if (!bootstrap.includes("bps-reveal-ready") || !bootstrap.includes("setTimeout(off,4000)") || !bootstrap.includes('addEventListener("error"')) {
+      fail(`${file}: bps-reveal bootstrap is incomplete (needs ready check, error fallback and 4s timeout)`);
+    }
+  }
+  const baseCss = read("styles-base.css");
+  if (/(^|[}\s])\[data-reveal\]\s*\{[^}]*opacity:\s*0[;\s}]/.test(baseCss)) fail("styles-base.css: [data-reveal] must not be hidden unconditionally (use html.bps-reveal)");
+  if (!/html\.bps-reveal \[data-reveal\]:not\(\.visible\)\s*\{[^}]*opacity:\s*0/.test(baseCss)) fail("styles-base.css: missing html.bps-reveal [data-reveal]:not(.visible) hiding rule");
+  const scriptJs = read("script.js");
+  if ((scriptJs.match(/classList\.add\("bps-reveal-ready"\)/g) || []).length < 2) fail("script.js: both reveal initialisers must add bps-reveal-ready");
+}
+
 const robots = read("robots.txt");
 if (!/Sitemap:\s*https:\/\/budapestpropertyservices\.hu\/sitemap\.xml/i.test(robots)) fail("robots.txt: missing sitemap directive");
 if (/Disallow:\s*\/hu/i.test(robots)) fail("robots.txt: /hu is blocked");
