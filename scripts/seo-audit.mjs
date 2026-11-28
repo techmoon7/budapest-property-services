@@ -280,6 +280,44 @@ for (const url of sitemapUrls) {
   if (sitemapUrls.some((url) => /\/404(\.html)?$/.test(url))) fail("sitemap.xml: 404 page must not be listed");
 }
 
+// Google Business Profile: the business schema points to it via sameAs (the stable kgmid
+// URL), and every page links to it (share link) in the footer, plus in the #contact section
+// where one exists. No street address, rating or review data may appear (none is published).
+{
+  const profileSameAs = "https://www.google.com/search?kgmid=/g/11nw7bmgh4";
+  const profileLink = "https://share.google/qn8LSSqZPZPDejFUy";
+  const profileAnchor = (html) =>
+    tags(html, /<a\b[^>]*>/gi).filter((tag) => attr(tag, "href") === profileLink);
+  const checkAnchors = (file, label, anchors, expected) => {
+    if (anchors.length !== expected) fail(`${file}: expected ${expected} Google profile link(s) in ${label}, found ${anchors.length}`);
+    for (const tag of anchors) {
+      if (attr(tag, "target") !== "_blank" || !/\bnoopener\b/.test(attr(tag, "rel"))) fail(`${file}: Google profile link in ${label} must use target="_blank" rel="noopener"`);
+    }
+  };
+  for (const page of pages) {
+    const html = read(page.file);
+    for (const jsonText of [...html.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1])) {
+      let parsed;
+      try { parsed = JSON.parse(jsonText); } catch { continue; }
+      const nodes = parsed["@graph"] || [parsed];
+      const businesses = nodes.filter((node) => [].concat(node["@type"]).some((type) => ["LocalBusiness", "HomeAndConstructionBusiness"].includes(type)));
+      if (businesses.length > 1) fail(`${page.file}: more than one business schema node`);
+      for (const node of businesses) {
+        if (![].concat(node.sameAs || []).includes(profileSameAs)) fail(`${page.file}: business schema sameAs must include ${profileSameAs}`);
+        for (const field of ["address", "aggregateRating", "review", "hasMap"]) {
+          if (field in node) fail(`${page.file}: business schema must not contain ${field}`);
+        }
+      }
+    }
+    const footer = html.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] || "";
+    checkAnchors(page.file, "footer", profileAnchor(footer), 1);
+    const contact = html.match(/<section\b[^>]*\bid=["']contact["'][\s\S]*?<\/section>/i)?.[0];
+    if (contact) checkAnchors(page.file, "#contact", profileAnchor(contact), 1);
+  }
+  const notFound = read("404.html");
+  checkAnchors("404.html", "footer", profileAnchor(notFound.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] || ""), 2);
+}
+
 // Scroll reveal must never leave content invisible without JS (or if script.js fails):
 // [data-reveal] is hidden only under html.bps-reveal, which an inline <head> bootstrap
 // sets and removes again if script.js errors or the reveal logic has not started in 4s.
