@@ -1,0 +1,37 @@
+# CLAUDE.md – Budapest Property Services
+
+Ezeket a szabályokat minden feladatnál be kell tartani.
+
+## Projekt röviden
+
+- Statikus HTML oldal (GitHub Pages, domain: budapestpropertyservices.hu).
+- Angol oldalak a gyökérben, magyar oldalak a `hu/` mappában.
+- A `main` ágra történő push automatikusan élesít (`.github/workflows/pages.yml`).
+- Ellenőrző scriptek: `node scripts/seo-audit.mjs`, `node scripts/quote-form-tests.mjs`.
+
+## Munkamód
+
+- Minden feladat előtt először nézd át a releváns fájlokat, és írj egy tervet: mit, melyik fájlban, miért változtatsz. Várd meg, hogy jóváhagyjam, csak utána kezdj bele.
+- Külön git branchen dolgozz, ne közvetlenül a main ágon. Élesbe (main/deploy) csak az én kifejezett engedélyemmel tegyél bármit.
+- Ne csinálj félmunkát. Ha egy feladat túl nagy, bontsd részekre, és szólj, de amit elkezdesz, azt fejezd be teljesen.
+- Ne állítsd, hogy valami kész vagy működik, amíg nem ellenőrizted: build lefut, oldal megnyílik, linkek működnek, JSON-LD érvényes.
+- A végén mindig adj összefoglalót: módosított/új fájlok listája, mit változtattál, hogyan ellenőrizted, és mi maradt nyitva.
+
+## Tartalom
+
+- Ne találj ki tényeket: ne írj évszámot, tapasztalati időt, garanciát, árat, csapatméretet, ügyfélszámot vagy minősítést, amit nem adtam meg. Ha kell ilyen adat, kérdezz.
+- Ne tegyél be kitalált véleményt, értékelést, csillagot, `aggregateRating` vagy `review` schemát.
+- Minden oldal szövege legyen egyedi. Tilos a sablon, amiben csak a kerület- vagy szolgáltatásnév cserélődik.
+- Tartsd meg az oldal meglévő stílusát, nyelveit és szerkezetét. Ne tervezd át az oldalt, ha nem kérem.
+
+## Cégadatok
+
+- Cégnév mindenhol pontosan: **Budapest Property Services**
+- Telefonszám mindenhol ugyanabban a formában: [TELEFONSZÁM]
+- Az impresszumban szereplő hivatalos székhely (Csabdi) MARADJON az impresszumban, ott ne módosítsd.
+- A Csabdi címet SEHOL MÁSHOL ne használd: ne kerüljön schemába, kapcsolat oldalra, láblécbe, meta adatba vagy térképre. A cég Budapesten dolgozik, szolgáltatási területtel, utcai cím nélkül.
+- Google cégprofil térképlink: [TÉRKÉPLINK]
+- Google véleménylink: [VÉLEMÉNYLINK]
+- Szolgáltatási terület: Budapest, kiemelten ezek a kerületek: [KERÜLETEK]
+
+> Amíg a fenti szögletes zárójeles értékek helyőrzők, ne írd be őket az oldalba, és ne találj ki helyettük adatot – kérdezz rá.
