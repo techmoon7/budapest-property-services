@@ -362,6 +362,39 @@ for (const url of sitemapUrls) {
   }
 }
 
+// Hungarian pages: no English leftovers in labels, icon rows or screen-reader texts.
+// (Language names in the language switcher and the AB/CL/GM/HM/PM/PW icon initials are
+// intentionally kept, see CLAUDE.md.)
+{
+  const englishLeftovers = [
+    /<span>Photos<\/span>/,
+    /<span>Photo updates<\/span>/,
+    /<span class="card-icon"[^>]*>(Photos|Before|After|Kitchen|Bath|Rooms|Glass|Dust|Ready)<\/span>/,
+    /aria-label="(Primary navigation|Main navigation|Service highlights|[^"]* highlights|Illustrative [^"]*|Budapest Property Services homepage)"/,
+    /class="sr-only">Menu</,
+  ];
+  for (const page of pages.filter((item) => item.lang === "hu")) {
+    const html = read(page.file);
+    for (const pattern of englishLeftovers) {
+      const match = html.match(pattern);
+      if (match) fail(`${page.file}: English leftover on a Hungarian page: ${match[0]}`);
+    }
+  }
+  if (/class="sr-only">Menu</.test(read("script.js"))) fail("script.js: the hamburger screen-reader text must come from the menuLabel translation");
+}
+
+// Header navigation fallback (no JS / script.js failed): the plain link list must exist.
+{
+  const css = read("styles.css");
+  const fallback = 'html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bound]) .nav {';
+  const start = css.indexOf(fallback);
+  const body = start >= 0 ? css.slice(start, css.indexOf("}", start)) : "";
+  if (!body) fail("styles.css: header navigation fallback rule is missing");
+  else for (const declaration of ["position: static", "visibility: visible", "pointer-events: auto", "opacity: 1"]) {
+    if (!body.includes(declaration)) fail(`styles.css: header navigation fallback must set ${declaration}`);
+  }
+}
+
 // Scroll reveal must never leave content invisible without JS (or if script.js fails):
 // [data-reveal] is hidden only under html.bps-reveal, which an inline <head> bootstrap
 // sets and removes again if script.js errors or the reveal logic has not started in 4s.

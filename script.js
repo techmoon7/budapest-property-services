@@ -623,6 +623,13 @@
       uk: "Закрити вибір мови",
       "zh-CN": "关闭语言选择器",
     },
+    menuLabel: {
+      hu: "Menü",
+      en: "Menu",
+      de: "Menü",
+      uk: "Меню",
+      "zh-CN": "菜单",
+    },
     menuOpen: {
       hu: "Menü megnyitása",
       en: "Open menu",
@@ -1205,10 +1212,12 @@
       menuToggle.type = "button";
       menuToggle.setAttribute("aria-controls", navId);
       menuToggle.setAttribute("aria-expanded", "false");
-      menuToggle.innerHTML = '<span aria-hidden="true"></span><span class="sr-only">Menu</span>';
+      menuToggle.innerHTML = '<span aria-hidden="true"></span><span class="sr-only"></span>';
       header.insertBefore(menuToggle, nav);
     }
     menuToggle.setAttribute("aria-label", t("menuOpen", lang));
+    const menuToggleText = menuToggle.querySelector(".sr-only");
+    if (menuToggleText) menuToggleText.textContent = t("menuLabel", lang);
 
     let mobileChrome = nav.querySelector("[data-mobile-nav-chrome]");
     if (!mobileChrome) {
