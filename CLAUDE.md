@@ -49,6 +49,13 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 - A nyelvválasztóban a nyelvek a saját nyelvükön szerepelnek („English – Complete website”, „Switch to English”): ez szándékos, maradjon.
 - A díszítő ikonsorok betűszavai (AB, CL, GM, HM, PM, PW a `hu/airbnb-karbantartas-budapest.html` és a `hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html` oldalon) szándékosan maradnak, nem kell lefordítani.
 
+## Folyamatban lévő feladat: a nyelvek szétválasztása
+
+- **Terv:** `docs/nyelvek-szetvalasztasa-terv.md` (jóváhagyva, a döntésekkel együtt). Branch: `nyelvek-szetvalasztasa`. A `main`-be csak az engedélyemmel kerülhet.
+- **Állapot:** 1. lépés (takarítás oldalpár) folyamatban.
+- **Kész lépések:** még nincs.
+- **Következő:** az 1. lépés befejezése és beszámoló, utána megállás a jóváhagyásomig.
+
 ## Későbbi feladatok
 
 Feljegyzett, még nem javított hibák. Mindegyikhez előbb terv kell, a jóváhagyásom előtt ne javítsd.
