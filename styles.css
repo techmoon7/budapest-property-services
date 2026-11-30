@@ -4583,7 +4583,8 @@ html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bou
   text-decoration: none;
 }
 
-html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bound]) #langBtn,
-html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bound]) .language-selector {
+/* Only where the replacement link exists (it precedes the button in the markup). */
+html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bound]) .lang-fallback ~ #langBtn,
+html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bound]) .lang-fallback ~ .language-selector {
   display: none;
 }
