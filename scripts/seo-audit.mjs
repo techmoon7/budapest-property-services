@@ -362,6 +362,30 @@ for (const url of sitemapUrls) {
   }
 }
 
+// Language separation (docs/nyelvek-szetvalasztasa-terv.md): a page carries only its own
+// language – no other-language data-lang-panel, data-text-* or data-aria-* – and offers a
+// no-JS link to its paired page. Pages are added here step by step as they are converted.
+{
+  const languageSplitPages = new Set(["cleaning-services-budapest.html", "hu/takaritas-budapest.html"]);
+  for (const page of pages.filter((item) => languageSplitPages.has(item.file))) {
+    const html = read(page.file);
+    const other = page.lang === "hu" ? "en" : "hu";
+    const panels = (html.match(new RegExp(`data-lang-panel=["']${other}["']`, "g")) || []).length;
+    if (panels) fail(`${page.file}: ${panels} other-language (${other}) data-lang-panel element(s) left`);
+    const attrs = (html.match(new RegExp(`\\sdata-(?:text|aria)-${other}=`, "g")) || []).length;
+    if (attrs) fail(`${page.file}: ${attrs} other-language data-text-${other} / data-aria-${other} attribute(s) left`);
+    const pair = routes[page.key][other];
+    const fallbackLinks = tags(html, /<a\b[^>]*class=["'][^"']*\blang-fallback\b[^"']*["'][^>]*>/gi);
+    if (fallbackLinks.length !== 1) fail(`${page.file}: expected exactly one no-JS language link (.lang-fallback), found ${fallbackLinks.length}`);
+    else {
+      const target = internalFileForHref(page.file, attr(fallbackLinks[0], "href"));
+      const pairFile = pair === "/" ? "index.html" : pair === "/hu/" ? "hu/index.html" : pair.replace(/^\//, "");
+      if (target !== pairFile) fail(`${page.file}: no-JS language link must point to ${pairFile}, points to ${target}`);
+      if (attr(fallbackLinks[0], "hreflang") !== other) fail(`${page.file}: no-JS language link must carry hreflang="${other}"`);
+    }
+  }
+}
+
 // Hungarian pages: no English leftovers in labels, icon rows or screen-reader texts.
 // (Language names in the language switcher and the AB/CL/GM/HM/PM/PW icon initials are
 // intentionally kept, see CLAUDE.md.)
