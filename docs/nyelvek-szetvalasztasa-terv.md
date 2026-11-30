@@ -91,6 +91,14 @@ Minden teszt egy óránál rövidebb részekre bontva.
 - **Meta:** a hreflang és a canonical párok kölcsönösek, a `html lang` és az `og:locale` helyes.
 - **Szokásos lépések:** `seo-audit.mjs` (új ellenőrzés, negatív teszttel), `quote-form-tests.mjs`, a `pages.yml` build-lépése és a teljes linkbejárás.
 
+## Tapasztalatok az 1. lépésből
+
+- **JS nélküli nyelvváltó és horgony:** JS nélkül a link a pároldal tetejére visz. Egy statikus link nem ismeri az aktuális horgonyt (`#…`). JS-sel a horgony megmarad.
+- **Csak ott rejtsd a gombot, ahol van helyette link:** a működésképtelen `#langBtn` / `.language-selector` a tartalék nézetben csak a `.lang-fallback` link után rejthető (`.lang-fallback ~ #langBtn`). A link a gomb **elé** kerül a HTML-ben.
+- **Az átalakító script** (egyszeri, nem commitolt): HTML-elemzővel, a forrásbeli pozíciók alapján vágja ki a `data-lang-panel="<másik>"` elemeket, majd regexszel a `data-text-<másik>` / `data-aria-<másik>` attribútumokat. Ellenőrzés: az új fájl az eredeti részsorozata (csak törlés történt).
+- **Képernyőképes összevetés JS nélkül:** a görgetést a tesztvezérlőből kell végezni (JS nélkül a lapba injektált `setTimeout` nem fut). A lusta betöltésű képek miatt mindig görgess végig az oldalon a felvétel előtt.
+- **A belső linkek száma csökkenhet:** a törölt, sosem látható másik nyelvű panelekben is voltak linkek.
+
 ## Állapot
 
 Az aktuális állapot a CLAUDE.md „Folyamatban lévő feladat” részében van.
