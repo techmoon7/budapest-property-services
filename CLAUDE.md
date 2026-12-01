@@ -52,7 +52,7 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 ## Folyamatban lévő feladat: a nyelvek szétválasztása
 
 - **Terv:** `docs/nyelvek-szetvalasztasa-terv.md` (jóváhagyva, a döntésekkel együtt). Branch: `nyelvek-szetvalasztasa`. A `main`-be csak az engedélyemmel kerülhet.
-- **Állapot:** a 2. lépés (a maradék 6 szolgáltatásoldalpár) kész és ellenőrzött, a tulajdonos jóváhagyására vár.
+- **Állapot:** 3. lépés folyamatban (impresszum-pár, adatkezelési tájékoztató, főoldalak, audit minden oldalra). A 2. lépést a tulajdonos jóváhagyta. Ha a 3. lépés minden ellenőrzése hibátlan, a tulajdonos engedélyével élesítés (PR + merge); bármilyen hibánál megállás.
 - **Kész lépések:**
   - 1. lépés: `cleaning-services-budapest.html` + `hu/takaritas-budapest.html` szétválasztva; `script.js` nyelvi módosítások; JS nélküli nyelvváltó link (`.lang-fallback`); `seo-audit.mjs` ellenőrzés (`languageSplitPages`).
   - 2. lépés: karbantartás, ezermester, festés, kert, Airbnb, külföldi tulajdonosok (12 oldal) szétválasztva, nyelvváltó linkkel; mind felvéve a `languageSplitPages` listába.
