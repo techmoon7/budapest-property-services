@@ -362,6 +362,33 @@ for (const url of sitemapUrls) {
   }
 }
 
+// Language separation (docs/nyelvek-szetvalasztasa-terv.md): a page carries only its own
+// language – no other-language data-lang-panel, data-text-* or data-aria-* – and offers a
+// no-JS link to its paired page (applies to every page).
+{
+
+  for (const page of pages) {
+    const html = read(page.file);
+    const other = page.lang === "hu" ? "en" : "hu";
+    const panels = (html.match(new RegExp(`data-lang-panel=["']${other}["']`, "g")) || []).length;
+    if (panels) fail(`${page.file}: ${panels} other-language (${other}) data-lang-panel element(s) left`);
+    const attrs = (html.match(new RegExp(`\\sdata-(?:text|aria)-${other}=`, "g")) || []).length;
+    if (attrs) fail(`${page.file}: ${attrs} other-language data-text-${other} / data-aria-${other} attribute(s) left`);
+    // A page without a translation (the privacy notice) links to the other-language homepage.
+    const pair = routes[page.key][other] || routes.home[other];
+    const fallbackLinks = tags(html, /<a\b[^>]*class=["'][^"']*\blang-fallback\b[^"']*["'][^>]*>/gi);
+    if (fallbackLinks.length !== 1) fail(`${page.file}: expected exactly one no-JS language link (.lang-fallback), found ${fallbackLinks.length}`);
+    else {
+      // Directory links ("hu/", "../") resolve to that directory's index.html.
+      const rawTarget = internalFileForHref(page.file, attr(fallbackLinks[0], "href")) || "";
+      const target = ["", ".", "./"].includes(rawTarget) ? "index.html" : rawTarget.endsWith("/") ? `${rawTarget}index.html` : rawTarget;
+      const pairFile = pair === "/" ? "index.html" : pair === "/hu/" ? "hu/index.html" : pair.replace(/^\//, "");
+      if (target !== pairFile) fail(`${page.file}: no-JS language link must point to ${pairFile}, points to ${target}`);
+      if (attr(fallbackLinks[0], "hreflang") !== other) fail(`${page.file}: no-JS language link must carry hreflang="${other}"`);
+    }
+  }
+}
+
 // Hungarian pages: no English leftovers in labels, icon rows or screen-reader texts.
 // (Language names in the language switcher and the AB/CL/GM/HM/PM/PW icon initials are
 // intentionally kept, see CLAUDE.md.)

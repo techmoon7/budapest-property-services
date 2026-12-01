@@ -49,6 +49,12 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 - A nyelvválasztóban a nyelvek a saját nyelvükön szerepelnek („English – Complete website”, „Switch to English”): ez szándékos, maradjon.
 - A díszítő ikonsorok betűszavai (AB, CL, GM, HM, PM, PW a `hu/airbnb-karbantartas-budapest.html` és a `hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html` oldalon) szándékosan maradnak, nem kell lefordítani.
 
+## Lezárt feladat: a nyelvek szétválasztása
+
+- **Állapot:** kész, mind a 3 lépés ellenőrizve és élesítve. Terv és tapasztalatok: `docs/nyelvek-szetvalasztasa-terv.md`.
+- **Eredmény:** minden URL csak a saját nyelvét tartalmazza (nincs rejtett másik nyelvű `data-lang-panel`, `data-text-*` vagy `data-aria-*`). A nyelvváltó JS-sel a menüből, JS nélkül a `.lang-fallback` linkkel visz a pároldalra (az adatkezelési tájékoztatóról az angol főoldalra).
+- **Szabály új oldalhoz:** csak az oldal nyelvén írj szöveget. Kell egy `.lang-fallback` link a pároldalra, közvetlenül a `#langBtn` / `.language-selector` **elé**. A `seo-audit.mjs` mindkettőt ellenőrzi minden oldalon.
+
 ## Későbbi feladatok
 
 Feljegyzett, még nem javított hibák. Mindegyikhez előbb terv kell, a jóváhagyásom előtt ne javítsd.
