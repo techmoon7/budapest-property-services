@@ -366,7 +366,15 @@ for (const url of sitemapUrls) {
 // language – no other-language data-lang-panel, data-text-* or data-aria-* – and offers a
 // no-JS link to its paired page. Pages are added here step by step as they are converted.
 {
-  const languageSplitPages = new Set(["cleaning-services-budapest.html", "hu/takaritas-budapest.html"]);
+  const languageSplitPages = new Set([
+    "cleaning-services-budapest.html", "hu/takaritas-budapest.html",
+    "property-maintenance-budapest.html", "hu/ingatlan-karbantartas-budapest.html",
+    "handyman-services-budapest.html", "hu/ezermester-budapest.html",
+    "painting-wall-repairs-budapest.html", "hu/szobafestes-faljavitas-budapest.html",
+    "garden-maintenance-budapest.html", "hu/kertfenntartas-budapest.html",
+    "airbnb-property-maintenance-budapest.html", "hu/airbnb-karbantartas-budapest.html",
+    "property-management-for-foreign-owners-budapest.html", "hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html",
+  ]);
   for (const page of pages.filter((item) => languageSplitPages.has(item.file))) {
     const html = read(page.file);
     const other = page.lang === "hu" ? "en" : "hu";
