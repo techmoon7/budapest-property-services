@@ -447,6 +447,124 @@ for (const url of sitemapUrls) {
   if ((scriptJs.match(/classList\.add\("bps-reveal-ready"\)/g) || []).length < 2) fail("script.js: both reveal initialisers must add bps-reveal-ready");
 }
 
+// Visual refresh (docs/vizualis-frissites-terv.md): images that do not fit a Budapest /
+// Central European property-care business were removed for good; every gallery image must
+// exist; the homepage counters must match the galleries; gallery headings, phase labels,
+// location tags and captions must not present example photos as one real job in Budapest.
+{
+  const scriptJs = read("script.js");
+  const css = `${read("styles.css")}\n${read("styles-base.css")}`;
+  const removedImages = [
+    "budapest-airbnb-before-turnover-matched", "budapest-gallery-airbnb-after-4", "budapest-gallery-drywall-after-1",
+    "budapest-gallery-drywall-process-6", "budapest-gallery-handyman-before-2", "budapest-gallery-handyman-process-1",
+    "budapest-gallery-office-after-3", "budapest-gallery-office-before-1", "budapest-gallery-office-before-2",
+    "budapest-gallery-painting-before-2", "budapest-office-before-touchup-matched", "paint-showcase-galaxy-night-mural",
+  ];
+  const sources = [...pages.map((page) => [page.file, read(page.file)]), ["404.html", read("404.html")], ["script.js", scriptJs], ["styles", css]];
+  for (const name of removedImages) {
+    for (const [file, text] of sources) {
+      if (text.includes(`assets/${name}.`) || text.includes(`assets/${name}-`)) fail(`${file}: references removed image assets/${name}`);
+    }
+    if (fs.existsSync(path.join(root, "assets", `${name}.jpg`))) fail(`assets/${name}.jpg: removed image file is still present`);
+  }
+  for (const match of scriptJs.matchAll(/"(assets\/[^"?]+\.(?:jpg|webp))"/g)) {
+    if (!fs.existsSync(path.join(root, match[1]))) fail(`script.js: missing image ${match[1]}`);
+  }
+
+  // Gallery data from script.js: services[] and projects[] (projects may reuse services[n].photos).
+  const block = (start, end) => scriptJs.slice(scriptJs.indexOf(start), scriptJs.indexOf(end, scriptJs.indexOf(start)));
+  const entries = (text) => text.split(/\n {6}\{\n {8}key: "/).slice(1);
+  const photoList = (text) => [...text.matchAll(/\["(assets\/[^"]+)", "(before|process|after)"/g)].map((match) => [match[1], match[2]]);
+  const services = entries(block("const services = [", "\n    ];")).map(photoList);
+  const projects = entries(block("const projects = [", "const phaseCounts")).map((entry) => {
+    const reuse = entry.match(/photos: services\[(\d)\]\.photos/);
+    const photos = reuse ? services[Number(reuse[1])] : photoList(entry);
+    const comparison = !/comparison: false/.test(entry) && /before: "assets/.test(entry) && /after: "assets/.test(entry);
+    // The project gallery shows the before/after pair first, then the photos without duplicates.
+    const pair = comparison ? [entry.match(/before: "(assets\/[^"]+)"/)[1], entry.match(/after: "(assets\/[^"]+)"/)[1]] : [];
+    const lightbox = new Set([...pair, ...photos.map((photo) => photo[0])]).size;
+    return { photos: photos.length, process: photos.filter((photo) => photo[1] === "process").length, lightbox, comparison };
+  });
+  if (services.length !== 4 || projects.length !== 6) fail(`script.js: expected 4 service and 6 project galleries, found ${services.length} / ${projects.length}`);
+  for (const [i, photos] of services.entries()) {
+    if (photos.length < 8) fail(`script.js: service gallery ${i} has only ${photos.length} photos (minimum 8)`);
+    if (new Set(photos.map((photo) => photo[0])).size !== photos.length) fail(`script.js: service gallery ${i} lists an image twice`);
+  }
+  for (const [i, project] of projects.entries()) {
+    if (project.photos < 8) fail(`script.js: project gallery ${i} has only ${project.photos} photos (minimum 8)`);
+    if (project.lightbox !== project.photos) fail(`script.js: project ${i} before/after pair is not part of its gallery (${project.lightbox} vs ${project.photos})`);
+  }
+  // Only the three convincing pairs keep a slider; Airbnb, office and handover show one image.
+  if (projects.map((project) => project.comparison).join() !== "true,true,true,false,false,false") fail("script.js: only the painting, drywall and garden projects may use a before/after comparison");
+  for (const [file, labels] of [
+    ["index.html", { count: (n) => `${n}-photo gallery`, photos: "photos", process: "Work steps?", before: "Before", simulated: "Before (simulated)", phases: "<span>Starting point</span><span>Work step</span><span>Result</span>" }],
+    ["hu/index.html", { count: (n) => `${n} képes galéria`, photos: "fotó", process: "Munkafázis", before: "Előtte", simulated: "Előtte (szimulált)", phases: "<span>Kiindulás</span><span>Munkafázis</span><span>Eredmény</span>" }],
+  ]) {
+    const html = read(file);
+    for (const card of html.split('<article class="video-card').slice(1)) {
+      const index = Number(card.match(/data-project-gallery="(\d)"/)?.[1]);
+      const shown = card.match(/<span class="video-type">([^<]*)<\/span>/)?.[1];
+      if (shown !== labels.count(projects[index]?.lightbox)) fail(`${file}: gallery card ${index} says "${shown}", the gallery has ${projects[index]?.lightbox} photos`);
+    }
+    const cards = html.split('<article class="project project-card').slice(1).map((card) => card.slice(0, card.indexOf("</article>")));
+    if (cards.length !== 6) fail(`${file}: expected 6 project cards, found ${cards.length}`);
+    for (const card of cards) {
+      const index = Number(card.match(/data-project="(\d)"/)?.[1]);
+      const photos = card.match(new RegExp(`<b>(\\d+)</b><small>${labels.photos}</small>`))?.[1];
+      const process = card.match(new RegExp(`<b>(\\d+)</b><small>${labels.process}</small>`))?.[1];
+      if (Number(photos) !== projects[index]?.photos || Number(process) !== projects[index]?.process) {
+        fail(`${file}: project card ${index} shows ${photos} photos / ${process} steps, the gallery has ${projects[index]?.photos} / ${projects[index]?.process}`);
+      }
+      if (!card.includes(labels.phases)) fail(`${file}: project card ${index} phase row must read ${labels.phases}`);
+      for (const tag of card.match(/<div class="case-topline">[\s\S]*?<\/div>/)?.[0].match(/<span>[^<]*<\/span>/g) || []) {
+        if (/Budapest/i.test(tag)) fail(`${file}: project card ${index} location tag still names Budapest: ${tag}`);
+      }
+      const hasSlider = /data-compare/.test(card);
+      if (hasSlider !== Boolean(projects[index]?.comparison)) fail(`${file}: project card ${index} slider does not match the gallery data`);
+      if (index < 2 && !card.includes(`<span class="label compare-label left">${labels.simulated}</span>`)) fail(`${file}: project card ${index} must label its edited before image as simulated`);
+      if (index === 2 && !card.includes(`<span class="label compare-label left">${labels.before}</span>`)) fail(`${file}: the garden slider keeps the plain before label`);
+    }
+    for (const stale of [
+      "<span>Before</span><span>Process</span><span>Finished</span>", "<span>Előtte</span><span>Munkafolyamat</span><span>Kész állapot</span>",
+      "organised only for this service type", "kizárólag ehhez a munkatípushoz rendezve", "Open image gallery for", "képgalériájának megnyitása",
+    ]) {
+      if (html.includes(stale)) fail(`${file}: outdated gallery wording: ${stale}`);
+    }
+    // The "difference" card shows two example photos, not one real transformation.
+    const transformation = html.match(/<article class="transformation-card[\s\S]*?<\/article>/)?.[0] || "";
+    if (!/<strong>(Example: an overgrown and a well-kept courtyard|Példa: elhanyagolt és rendezett udvar)<\/strong>/.test(transformation)) fail(`${file}: the difference card must present the courtyard photos as an example`);
+    // Homepage wall painting: the paintable area follows the wall and leaves the socket out.
+    const frame = html.match(/<div class="hero-visual-frame"[^>]*>/)?.[0] || "";
+    if (!/data-paint-exclude="[^"]+"/.test(frame)) fail(`${file}: the hero paint effect must exclude the wall socket`);
+  }
+  if (/"Visual work process"|"Képes munkafolyamat"/.test(scriptJs)) fail("script.js: the gallery heading must be the gallery-specific galleryTitle");
+  if (!/before: \{ hu: "Kiindulás", en: "Starting point" \}/.test(scriptJs) || !/after: \{ hu: "Eredmény", en: "Result" \}/.test(scriptJs)) fail("script.js: phase labels must be Starting point / Work step / Result (Kiindulás / Munkafázis / Eredmény)");
+  for (const match of scriptJs.matchAll(/location: \{ hu: "([^"]*)", en: "([^"]*)" \}/g)) {
+    if (/Budapest/i.test(match[1] + match[2])) fail(`script.js: project location still names Budapest: ${match[0]}`);
+  }
+  for (const match of scriptJs.matchAll(/\["assets\/[^"]+", "(?:before|process|after)", \{ hu: "([^"]*)", en: "([^"]*)" \}\]/g)) {
+    if (/Budapest/i.test(match[1] + match[2])) fail(`script.js: gallery caption names Budapest for an example photo: ${match[1]}`);
+  }
+  if ((scriptJs.match(/galleryTitle: /g) || []).length < 10) fail("script.js: every service and project gallery needs a galleryTitle");
+  if (/openGallery\([^)]*\.title\)\)/.test(scriptJs)) fail("script.js: galleries must open with their galleryTitle");
+  if (!/assets\/paint-showcase-abstract-mural\.webp/.test(scriptJs) || !fs.existsSync(path.join(root, "assets/paint-showcase-abstract-mural.webp"))) fail("script.js: the wall-paint texture must be the abstract mural");
+
+  // Cleaning hero: before/after slider (simulated before); garden hero: no paint effect.
+  for (const file of [routes.cleaning.en, routes.cleaning.hu].map((url) => url.replace(/^\//, ""))) {
+    const html = read(file);
+    if (!/<div class="service-hero-visual cleaning-compare"/.test(html) || !/data-cleaning-compare-input/.test(html)) fail(`${file}: the hero must be the before/after slider`);
+    if (/data-paint-reveal/.test(html)) fail(`${file}: the cleaning hero must not use the paint effect`);
+    if (!/(Before|Előtte) \(simulated|szimulált\)/.test(html)) fail(`${file}: the slider must label the before state as simulated`);
+  }
+  for (const file of [routes.garden.en, routes.garden.hu].map((url) => url.replace(/^\//, ""))) {
+    if (/data-paint-reveal/.test(read(file))) fail(`${file}: the garden hero must not use the paint effect`);
+  }
+  // Service-page hero image fills its frame (no empty band above the panel on wide screens).
+  if (!/\.service-hero-visual \{\n {2}display: flex;\n {2}flex-direction: column;\n\}/.test(css) || !/\.service-hero-visual > img \{\n {2}flex: 1 1 auto;/.test(css)) {
+    fail("styles.css: the service hero image must fill its frame (column flex, image flex: 1 1 auto)");
+  }
+}
+
 const robots = read("robots.txt");
 if (!/Sitemap:\s*https:\/\/budapestpropertyservices\.hu\/sitemap\.xml/i.test(robots)) fail("robots.txt: missing sitemap directive");
 if (/Disallow:\s*\/hu/i.test(robots)) fail("robots.txt: /hu is blocked");

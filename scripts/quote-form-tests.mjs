@@ -352,6 +352,38 @@ hungarianPages.forEach((file) => {
   assert.deepEqual(englishAlts, [], `${file} has English-looking alt text: ${JSON.stringify(englishAlts)}`);
 });
 
+// Visual refresh (docs/vizualis-frissites-terv.md): the cleaning hero is a before/after
+// slider whose controls must not open the image gallery, the garden hero has no paint
+// effect, and the paint code does nothing on pages without a paintable element.
+["cleaning-services-budapest.html", "hu/takaritas-budapest.html"].forEach((file) => {
+  const html = fs.readFileSync(file, "utf8");
+  assert.doesNotMatch(html, /data-paint-reveal/, `${file}: cleaning hero must not use the paint-reveal effect`);
+  assert.match(html, /class="service-hero-visual cleaning-compare"/, `${file}: cleaning hero must use the comparison slider`);
+  assert.match(html, /<div class="cleaning-compare-media">/, `${file}: both slider images must share one media box`);
+  assert.match(html, /<input type="range" id="cleaning-compare-range"[^>]*data-cleaning-compare-input/, `${file}: cleaning hero must expose the native range input`);
+});
+["garden-maintenance-budapest.html", "hu/kertfenntartas-budapest.html"].forEach((file) => {
+  assert.doesNotMatch(fs.readFileSync(file, "utf8"), /data-paint-reveal/, `${file}: garden hero must not use the paint-reveal effect`);
+});
+assert.match(
+  scriptSource,
+  /const compare = document\.getElementById\("compare"\);\s*if \(compare\) initCompare\(compare\);/,
+  "project modals without a before/after pair must not initialise a missing slider"
+);
+assert.match(scriptSource, /const bindCleaningCompare = \(\) => \{/);
+assert.match(scriptSource, /bindCleaningImageGallery\(\);\s*\n\s*bindCleaningCompare\(\);/);
+assert.match(scriptSource, /root\.classList\.add\("cleaning-compare-ready"\);/, "the cleaning slider control is shown only once script.js has bound it");
+assert.match(
+  scriptSource,
+  /const fromCompareControl = \(event\) => !!event\.target\.closest\?\.\("\.cleaning-compare-controls"\);/,
+  "using the cleaning slider control must not open the cleaning image gallery"
+);
+assert.match(
+  scriptSource,
+  /const bindPaintReveal = \(\) => \{\n\s*if \(!document\.querySelector\("\[data-paint-reveal\]"\)\) return;/,
+  "bindPaintReveal must return immediately on pages without a paint-reveal element"
+);
+
 let opening = false;
 const guardedSubmit = () => {
   if (opening) return false;

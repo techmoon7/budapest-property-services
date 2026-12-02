@@ -1808,6 +1808,7 @@
   };
 
   const bindPaintReveal = () => {
+    if (!document.querySelector("[data-paint-reveal]")) return;
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     const supportsPointerEvents = "PointerEvent" in window;
     const supportsTouchEvents = "ontouchstart" in window || (typeof TouchEvent !== "undefined" && navigator.maxTouchPoints > 0);
@@ -1860,8 +1861,8 @@
         icon: "roller",
         preview: false,
         material: {
-          webp: "assets/paint-showcase-galaxy-night-mural.webp",
-          fallback: "assets/paint-showcase-galaxy-night-mural.jpg",
+          webp: "assets/paint-showcase-abstract-mural.webp",
+          fallback: "assets/paint-showcase-abstract-mural.jpg",
         },
         hint: {
           hu: "Fesd át a falat az ujjaddal",
@@ -1881,8 +1882,8 @@
         icon: "roller",
         preview: false,
         material: {
-          webp: "assets/paint-showcase-galaxy-night-mural.webp",
-          fallback: "assets/paint-showcase-galaxy-night-mural.jpg",
+          webp: "assets/paint-showcase-abstract-mural.webp",
+          fallback: "assets/paint-showcase-abstract-mural.jpg",
         },
         hint: {
           hu: "Fesd át a falat az ujjaddal",
@@ -4452,13 +4453,34 @@
       target.dataset.cleaningGalleryItem = "true";
       const control = makeImageButton(target, image);
 
-      target.addEventListener("click", () => openCleaningGallery(index, control));
+      // The cleaning hero doubles as the before/after slider: using its range control
+      // must move the slider, not open the gallery.
+      const fromCompareControl = (event) => !!event.target.closest?.(".cleaning-compare-controls");
+      target.addEventListener("click", (event) => {
+        if (fromCompareControl(event)) return;
+        openCleaningGallery(index, control);
+      });
       target.addEventListener("keydown", (event) => {
-        if (!["Enter", " "].includes(event.key)) return;
+        if (!["Enter", " "].includes(event.key) || fromCompareControl(event)) return;
         event.preventDefault();
         openCleaningGallery(index, control);
       });
     });
+  };
+
+  const bindCleaningCompare = () => {
+    const root = document.querySelector(".cleaning-compare");
+    const input = root?.querySelector("[data-cleaning-compare-input]");
+    if (!root || !input || input.dataset.cleaningCompareBound === "true") return;
+    input.dataset.cleaningCompareBound = "true";
+
+    const applyPosition = () => {
+      root.style.setProperty("--cleaning-compare-pos", `${input.value}%`);
+    };
+    applyPosition();
+    input.addEventListener("input", applyPosition);
+    // The range control is only shown once it works (hidden without JS).
+    root.classList.add("cleaning-compare-ready");
   };
 
   const ensureStandaloneCleaningLink = () => {
@@ -5106,6 +5128,7 @@
       bindGardenImageGallery();
     } else if (document.body?.dataset.page === "cleaning-services") {
       bindCleaningImageGallery();
+      bindCleaningCompare();
     } else {
       bindHeroLightbox();
     }
@@ -5139,11 +5162,11 @@
 
   const situationImages = [
     "assets/budapest-apartment-wall-refresh.jpg",
-    "assets/budapest-airbnb-before-turnover-matched.jpg",
+    "assets/budapest-airbnb-before-turnover-bed.jpg",
     "assets/budapest-painting-before-matched.jpg",
     "assets/budapest-handyman-before-matched.jpg",
     "assets/budapest-courtyard-before-entrance.jpg",
-    "assets/budapest-office-before-touchup-matched.jpg",
+    "assets/budapest-office-process-wall-touchup.jpg",
   ];
 
   const applySituationImages = () => {
@@ -5199,15 +5222,17 @@
     };
     const routeHref = (key, hash = "") => `${window.BPS_I18N?.routeHref?.(key, state.lang) || "/"}${hash}`;
     const phaseLabel = {
-      before: { hu: "Előtte", en: "Before" },
-      process: { hu: "Munkafolyamat", en: "Process" },
-      after: { hu: "Kész állapot", en: "Finished" },
+      before: { hu: "Kiindulás", en: "Starting point" },
+      process: { hu: "Munkafázis", en: "Work step" },
+      after: { hu: "Eredmény", en: "Result" },
     };
 
     const phaseText = (phase) => tx(phaseLabel[phase] || phaseLabel.process);
     const compareFallback = {
       compareBefore: { hu: "Előtte", en: "Before", de: "Vorher", uk: "До", "zh-CN": "之前" },
       compareAfter: { hu: "Utána", en: "After", de: "Nachher", uk: "Після", "zh-CN": "之后" },
+      // Painting and drywall pairs: the before image is a digitally edited copy of the after image.
+      compareBeforeSimulated: { hu: "Előtte (szimulált)", en: "Before (simulated)" },
       compareSliderName: {
         hu: "Előtte-utána összehasonlító csúszka",
         en: "Before and after comparison slider",
@@ -5258,6 +5283,11 @@
         ? "Illusztratív előtte-utána összehasonlítás, amely a munkafolyamat jellegét és a várható eredményt mutatja. Kattintson vagy fókuszáljon a csúszkára, majd húzza a fogantyút, vagy használja a nyílbillentyűket."
         : "An illustrative before-and-after comparison showing the type of work and the expected result. Click or focus the slider, then drag the handle or use the arrow keys.";
     const hasProjectComparison = (item) => item?.comparison !== false && !!item?.before && !!item?.after;
+    const compareBeforeLabel = (item) => compareText(item?.simulatedBefore ? "compareBeforeSimulated" : "compareBefore");
+    const compareBeforeCaption = (item) =>
+      item?.simulatedBefore
+        ? { hu: `${tx(item.title)} - szimulált kiinduló állapot`, en: `${tx(item.title)} - simulated starting condition` }
+        : { hu: `${tx(item.title)} - kiinduló állapot`, en: `${tx(item.title)} - starting condition` };
     const compareMarkup = (item, options = {}) => {
       const id = options.id || "compare";
       const hintId = options.hintId || `${id}-hint`;
@@ -5266,8 +5296,8 @@
       return `
         <div class="compare ${className}" id="${id}" data-compare role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${initial}" aria-valuetext="${compareValueText(initial)}" aria-label="${compareText("compareSliderName")}" aria-describedby="${hintId}">
           <img class="after" src="${img(item.after, 1600)}" alt="${tx(item.title)} - ${compareText("compareAfter")}" draggable="false">
-          <img class="before" src="${img(item.before, 1600)}" alt="${tx(item.title)} - ${compareText("compareBefore")}" draggable="false">
-          <span class="label compare-label left">${compareText("compareBefore")}</span>
+          <img class="before" src="${img(item.before, 1600)}" alt="${tx(item.title)} - ${compareBeforeLabel(item)}" draggable="false">
+          <span class="label compare-label left">${compareBeforeLabel(item)}</span>
           <span class="label compare-label right">${compareText("compareAfter")}</span>
           <span class="handle" aria-hidden="true"></span>
         </div>
@@ -5277,7 +5307,7 @@
     const projectLightboxImages = (project) => {
       const pair = hasProjectComparison(project)
         ? [
-            [project.before, "before", { hu: `${tx(project.title)} - kiinduló állapot`, en: `${tx(project.title)} - starting condition` }],
+            [project.before, "before", compareBeforeCaption(project)],
             [project.after, "after", { hu: `${tx(project.title)} - rendezett kész állapot`, en: `${tx(project.title)} - finished condition` }],
           ]
         : [];
@@ -5290,6 +5320,7 @@
         key: "painting",
         cover: "assets/budapest-finished-room-1.jpg",
         title: { hu: "Festés és falfrissítés", en: "Interior painting and wall refresh" },
+        galleryTitle: { hu: "Példák: faljavítás és festés", en: "Examples: wall repair and painting" },
         text: {
           hu:
             "Kopott, foltos vagy javított falak rendezése vendégváltás, bérlőváltás, fotózás vagy irodai látogatás előtt. A cél nem látványos ígéret, hanem tiszta felület, egységes összkép és vállalható átadás.",
@@ -5298,21 +5329,22 @@
         },
         photos: [
           ["assets/budapest-gallery-painting-before-1.jpg", "before", { hu: "Régi, sérült falfelület: itt a fal állapotát kellett javíthatóvá tenni.", en: "Old damaged wall surface: the first task was to make the wall repairable." }],
-          ["assets/budapest-gallery-painting-before-2.jpg", "before", { hu: "Felújítás előtti helyiség, ahol a falhibák és az alsó falsáv külön figyelmet igényelt.", en: "Room before refresh, with visible wall damage and a lower wall section needing attention." }],
+          ["assets/budapest-painting-before-matched.jpg", "before", { hu: "Repedezett, foltos fal egy lakószobában (szimulált kiinduló állapot).", en: "Cracked, marked wall in a living room (simulated starting condition)." }],
           ["assets/budapest-gallery-painting-process-1.jpg", "process", { hu: "Festésre előkészített teljes szoba, takart padlóval és összekészített anyagokkal.", en: "Full room prepared for painting, with flooring protected and materials arranged." }],
           ["assets/budapest-gallery-painting-process-2.jpg", "process", { hu: "A munkaterület rendezése festés előtt: a szoba használható állapotban marad a kivitelezéshez.", en: "Work area set up before painting so the room remains controlled during the job." }],
           ["assets/budapest-gallery-painting-process-3.jpg", "process", { hu: "Teljes falfelület javítása és hengerlése, nem csak egy közeli részlet.", en: "A full wall being repaired and rolled, not just a close-up detail." }],
           ["assets/budapest-gallery-painting-process-4.jpg", "process", { hu: "Nagyobb falmező csiszolása és simítása, hogy a festés egyenletes legyen.", en: "Large wall section being sanded and levelled so the paint finish looks even." }],
-          ["assets/budapest-finished-room-1.jpg", "after", { hu: "Frissen festett budapesti lakószoba tiszta falakkal, radiátorral és parkettával.", en: "Freshly painted Budapest living room with clean walls, radiators and parquet flooring." }],
-          ["assets/budapest-finished-room-2.jpg", "after", { hu: "Üres, átadásra kész budapesti szoba egységes falfelülettel és hétköznapi kialakítással.", en: "Empty Budapest room ready for handover, with consistent walls and an everyday layout." }],
-          ["assets/budapest-airbnb-living-room.jpg", "after", { hu: "Rendezett, világos budapesti lakótér friss falakkal és praktikus berendezéssel.", en: "Tidy, bright Budapest living space with refreshed walls and practical furnishings." }],
-          ["assets/budapest-airbnb-bedroom.jpg", "after", { hu: "Tiszta, visszafogott budapesti hálószoba vendég- vagy bérlőátadás előtt.", en: "Clean, understated Budapest bedroom before guest or tenant handover." }],
+          ["assets/budapest-finished-room-1.jpg", "after", { hu: "Frissen festett lakószoba tiszta falakkal, radiátorral és parkettával.", en: "Freshly painted living room with clean walls, radiators and parquet flooring." }],
+          ["assets/budapest-finished-room-2.jpg", "after", { hu: "Üres, átadásra kész szoba egységes falfelülettel és hétköznapi kialakítással.", en: "Empty room ready for handover, with consistent walls and an everyday layout." }],
+          ["assets/budapest-airbnb-living-room.jpg", "after", { hu: "Rendezett, világos lakótér friss falakkal és praktikus berendezéssel.", en: "Tidy, bright living space with refreshed walls and practical furnishings." }],
+          ["assets/budapest-airbnb-bedroom.jpg", "after", { hu: "Tiszta, visszafogott hálószoba vendég- vagy bérlőátadás előtt.", en: "Clean, understated bedroom before guest or tenant handover." }],
         ],
       },
       {
         key: "drywall",
         cover: "assets/property-maintenance-drywall-sanding.jpg",
         title: { hu: "Gipszkarton és almennyezet", en: "Drywall and ceiling repairs" },
+        galleryTitle: { hu: "Példák: gipszkarton és glettelés", en: "Examples: drywall and skim coating" },
         text: {
           hu:
             "Sérült vagy félkész gipszkarton, hézagok, glettelés, csiszolás és festésre előkészített felületek. A munka lényege, hogy a javítás ne külön hibaként látszódjon, hanem illeszkedjen a teljes helyiséghez.",
@@ -5320,7 +5352,7 @@
             "Damaged or unfinished drywall, seams, filling, sanding and paint-ready surfaces. The goal is for the repair to blend into the room, not remain visible as a separate defect.",
         },
         photos: [
-          ["assets/budapest-drywall-before-matched.jpg", "before", { hu: "Üres, félkész helyiség gipszkarton és festés előtti állapotban: a teljes tér látszik.", en: "Empty unfinished room before drywall finishing and painting, showing the full space." }],
+          ["assets/budapest-drywall-before-matched.jpg", "before", { hu: "Repedések és foltok egy üres szoba falán (szimulált kiinduló állapot).", en: "Cracks and marks on the wall of an empty room (simulated starting condition)." }],
           ["assets/budapest-gallery-drywall-before-1.jpg", "before", { hu: "Felújítás alatti teljes szoba, ahol a falak és mennyezeti csatlakozások még rendezésre várnak.", en: "Full room under renovation where walls and ceiling junctions still need finishing." }],
           ["assets/budapest-gallery-drywall-before-2.jpg", "before", { hu: "Nagyobb belső munkaterület nyitott mennyezettel és javítandó felületekkel.", en: "Large interior work area with an open ceiling and surfaces still needing repair." }],
           ["assets/budapest-gallery-drywall-process-1.jpg", "process", { hu: "Teljes felújítás alatti helyiség: létrák, takarás és előkészített munkaterület.", en: "Full room under renovation with ladders, protection and prepared working area." }],
@@ -5328,14 +5360,14 @@
           ["assets/budapest-gallery-drywall-process-3.jpg", "process", { hu: "Mennyezeti illesztések kezelése nagyobb felületen, nem elszigetelt részletként.", en: "Ceiling joints handled across a larger surface, not as an isolated close-up." }],
           ["assets/budapest-gallery-drywall-process-4.jpg", "process", { hu: "Gipszkarton mennyezet csiszolása és simítása festés előtt.", en: "Drywall ceiling being sanded and smoothed before painting." }],
           ["assets/budapest-gallery-drywall-process-5.jpg", "process", { hu: "Teljes szoba előkészítése: takarás, csiszolás, poros munkafázis kontrolláltan.", en: "Full room preparation with masking, sanding and controlled dusty work." }],
-          ["assets/budapest-gallery-drywall-process-6.jpg", "process", { hu: "Mennyezeti javítás munka közben, a teljes felülethez igazítva.", en: "Ceiling repair in progress, aligned with the whole surface." }],
-          ["assets/budapest-gallery-drywall-after-1.jpg", "after", { hu: "Kész, üres helyiség: a javított felületek tiszta, festés utáni szobaképet adnak.", en: "Finished empty room where repaired surfaces create a clean post-work interior." }],
+          ["assets/budapest-finished-room-2.jpg", "after", { hu: "Sima, festett falak egy üres szobában, átadásra készen.", en: "Smooth, painted walls in an empty room, ready for handover." }],
         ],
       },
       {
         key: "garden",
         cover: "assets/budapest-courtyard-garden-1.jpg",
         title: { hu: "Kert és udvar rendbetétele", en: "Garden and outdoor clean-up" },
+        galleryTitle: { hu: "Példák rendezett kültérre", en: "Examples of well-kept outdoor areas" },
         text: {
           hu:
             "Magas fű, benőtt udvar, elhanyagolt bejárat vagy terasz rendezése normál budapesti környezetben. Bérleményeknél, Airbnb-nél és irodáknál a külső állapot már érkezéskor meghatározza az első benyomást.",
@@ -5343,22 +5375,23 @@
             "Mowing, trimming and tidying courtyards, entrances and terraces in realistic Budapest settings. For rentals, Airbnb and offices, outdoor condition shapes trust before anyone steps inside.",
         },
         photos: [
-          ["assets/budapest-courtyard-before-entrance.jpg", "before", { hu: "Elhanyagolt budapesti társasházi bejárat nyírás és lombgyűjtés előtt.", en: "Neglected Budapest apartment entrance before mowing and leaf collection." }],
-          ["assets/budapest-courtyard-before-overgrown-lawn.jpg", "before", { hu: "Benőtt közös udvari gyep és bokorsáv egy budapesti lakóépület mellett.", en: "Overgrown shared lawn and shrub border beside a Budapest residential building." }],
+          ["assets/budapest-courtyard-before-entrance.jpg", "before", { hu: "Elhanyagolt társasházi bejárat nyírás és lombgyűjtés előtt.", en: "Neglected apartment entrance before mowing and leaf collection." }],
+          ["assets/budapest-courtyard-before-overgrown-lawn.jpg", "before", { hu: "Benőtt közös udvari gyep és bokorsáv egy lakóépület mellett.", en: "Overgrown shared lawn and shrub border beside a residential building." }],
           ["assets/budapest-courtyard-before-overgrown-wall.jpg", "before", { hu: "Rendezetlen udvari növényzet és járdaszegély visszavágás előtt.", en: "Untidy courtyard planting and path edges before trimming." }],
-          ["assets/budapest-courtyard-process-mowing.jpg", "process", { hu: "Fűnyírás és szegélyrendezés egy budapesti társasház belső udvarában.", en: "Mowing and edge tidying in a Budapest apartment courtyard." }],
+          ["assets/budapest-courtyard-process-mowing.jpg", "process", { hu: "Fűnyírás és szegélyrendezés egy társasház belső udvarában.", en: "Mowing and edge tidying in an apartment courtyard." }],
           ["assets/budapest-courtyard-process-hedge-trimming.jpg", "process", { hu: "Közönséges lombhullató sövény egyenletes visszavágása az udvari járda mellett.", en: "An ordinary deciduous hedge being trimmed evenly beside the courtyard path." }],
           ["assets/budapest-courtyard-process-shrub-pruning.jpg", "process", { hu: "Túlnőtt udvari bokor metszése, a levágott ágak rendezett gyűjtésével.", en: "Pruning an overgrown courtyard shrub while collecting the cut branches neatly." }],
-          ["assets/budapest-courtyard-process-green-waste.jpg", "process", { hu: "Nyírás utáni zöldhulladék összegyűjtése egy budapesti közös udvarban.", en: "Collecting green waste after trimming in a shared Budapest courtyard." }],
-          ["assets/budapest-courtyard-garden-1.jpg", "after", { hu: "Rendezett budapesti belső udvar nyírt fűvel, visszavágott sövénnyel és tiszta járdával.", en: "A tidy Budapest courtyard with cut grass, trimmed hedges and a clean path." }],
+          ["assets/budapest-courtyard-process-green-waste.jpg", "process", { hu: "Nyírás utáni zöldhulladék összegyűjtése egy közös udvarban.", en: "Collecting green waste after trimming in a shared courtyard." }],
+          ["assets/budapest-courtyard-garden-1.jpg", "after", { hu: "Rendezett belső udvar nyírt fűvel, visszavágott sövénnyel és tiszta járdával.", en: "A tidy courtyard with cut grass, trimmed hedges and a clean path." }],
           ["assets/budapest-courtyard-garden-2.jpg", "after", { hu: "Karbantartott zöldsáv egy városi lakóépület mellett, egyszerű, jól áttekinthető kialakítással.", en: "A maintained green strip beside an urban residential building, kept simple and easy to manage." }],
-          ["assets/budapest-courtyard-garden-3.jpg", "after", { hu: "Tiszta bejárati út és gondozott növényzet egy budapesti társasházi udvarban.", en: "A clean entrance path and maintained planting in a Budapest apartment courtyard." }],
+          ["assets/budapest-courtyard-garden-3.jpg", "after", { hu: "Tiszta bejárati út és gondozott növényzet egy társasházi udvarban.", en: "A clean entrance path and maintained planting in an apartment courtyard." }],
         ],
       },
       {
         key: "handyman",
         cover: "assets/handyman-services-wall-fixtures.jpg",
         title: { hu: "Kisebb javítások és szerelés", en: "Small repairs and handyman jobs" },
+        galleryTitle: { hu: "Példák: apró javítások és szerelések", en: "Examples: small repairs and installations" },
         text: {
           hu:
             "Polc, karnis, ajtóigazítás, szegély, rögzítés és átadás előtti apró hibák egy feladatlistába rendezve. Ezek külön-külön kicsinek tűnnek, együtt viszont sokat rontanak a tulajdonosi, bérlői vagy vendégélményen.",
@@ -5367,15 +5400,14 @@
         },
         photos: [
           ["assets/budapest-gallery-handyman-before-1.jpg", "before", { hu: "Belső tér átadás előtt, ahol a kisebb szerelési és rendezési pontok adják meg a végső képet.", en: "Interior before handover where small installation and tidying points shape the final impression." }],
-          ["assets/budapest-gallery-handyman-before-2.jpg", "before", { hu: "Rendezetlenebb fali tároló és dekorációs felület: a cél egy használhatóbb, tisztább összkép.", en: "Less orderly wall storage and decor area before creating a more usable, cleaner impression." }],
-          ["assets/budapest-gallery-handyman-process-1.jpg", "process", { hu: "Fali kép vagy tartó pontos beállítása, hogy a helyiség rendezettebb legyen.", en: "Wall picture or mount being aligned so the room feels more orderly." }],
+          ["assets/budapest-gallery-handyman-before-3.jpg", "before", { hu: "Rendetlen, nyitott beépített szekrény.", en: "Untidy, open built-in wardrobe." }],
+          ["assets/handyman-services-wall-fixtures.jpg", "process", { hu: "Fali kép vagy tartó pontos beállítása, hogy a helyiség rendezettebb legyen.", en: "Wall picture or mount being aligned so the room feels more orderly." }],
           ["assets/budapest-gallery-handyman-process-2.jpg", "process", { hu: "Fali rögzítés és szerelés olyan helyen, ahol a kész eredmény használhatóbbá teszi a szobát.", en: "Wall fixing work that makes the room more usable once completed." }],
-          ["assets/handyman-services-wall-fixtures.jpg", "after", { hu: "Felszerelt, rendezett fali polcok: a javítás használható tárolást és tisztább képet ad.", en: "Installed wall shelves creating usable storage and a cleaner visual result." }],
           ["assets/budapest-gallery-handyman-after-1.jpg", "after", { hu: "Stabil, kész polcrendszer, amely a korábbi üres vagy rendezetlen falfelületet használhatóvá teszi.", en: "Stable finished shelving that turns an empty or untidy wall into useful storage." }],
           ["assets/budapest-gallery-handyman-after-2.jpg", "after", { hu: "Rendezett fali tároló kisebb szerelés után, átadásra alkalmasabb belső képpel.", en: "Orderly wall storage after small installation work, improving the handover impression." }],
           ["assets/budapest-gallery-handyman-after-3.jpg", "after", { hu: "Teljes falon megjelenő tároló és polcrendszer kész állapotban.", en: "Full wall storage and shelving shown in finished condition." }],
-          ["assets/budapest-gallery-handyman-after-1.jpg", "after", { hu: "Egyszerű, stabil fali polc elkészült állapotban, hétköznapi lakásbelsőben.", en: "A simple, stable wall shelf in a normal apartment interior." }],
           ["assets/budapest-gallery-handyman-after-4.jpg", "after", { hu: "Kész fali tároló teljes nézetben, ahol a javítás eredménye egyértelműen látszik.", en: "Finished wall storage shown in full view, making the result easy to understand." }],
+          ["assets/budapest-airbnb-bedroom.jpg", "after", { hu: "Rendezett, átadásra kész hálószoba.", en: "Tidy bedroom ready for handover." }],
         ],
       },
     ];
@@ -5389,6 +5421,8 @@
         before: "assets/budapest-painting-before-matched.jpg",
         after: "assets/budapest-finished-room-1.jpg",
         title: { hu: "Kopott falból tiszta, egységes felület", en: "From tired walls to a clean finish" },
+        galleryTitle: services[0].galleryTitle,
+        simulatedBefore: true,
         summary: {
           hu:
             "Bérlőváltás vagy vendégérkezés előtt a falhibák azonnal látszanak. A cél az, hogy a helyiség gyorsan újra rendezett és bemutatható legyen.",
@@ -5413,6 +5447,8 @@
         before: "assets/budapest-drywall-before-matched.jpg",
         after: "assets/budapest-finished-room-2.jpg",
         title: { hu: "Félkész gipszkartonból festésre kész felület", en: "Drywall prepared for a finished interior" },
+        galleryTitle: services[1].galleryTitle,
+        simulatedBefore: true,
         summary: {
           hu:
             "A látható hézagok, élek és csiszolatlan javítások félkész hatást keltenek. Ilyenkor a cél nem látványos trükk, hanem pontos, tiszta előkészítés.",
@@ -5436,6 +5472,7 @@
         before: "assets/budapest-courtyard-before-entrance.jpg",
         after: "assets/budapest-courtyard-garden-1.jpg",
         title: { hu: "Benőtt udvarból gondozottabb érkezés", en: "From overgrown courtyard to a cared-for arrival" },
+        galleryTitle: services[2].galleryTitle,
         summary: {
           hu:
             "A kert, udvar vagy bejárat gyakran az első pont, ahol az érdeklődő képet alkot az ingatlanról.",
@@ -5456,7 +5493,7 @@
 
     Object.assign(projects[0], {
       category: "painting",
-      location: { hu: "Budapesti kiadó lakás", en: "Budapest rental apartment" },
+      location: { hu: "Kiadó lakás", en: "Rental apartment" },
       timeline: { hu: "egyeztetett ütemezés", en: "agreed scheduling" },
       client: { hu: "bérlőváltás előtt", en: "before tenant handover" },
       problem: {
@@ -5504,7 +5541,7 @@
         en: ["drywall condition", "seam repair", "sanding", "pre-handover check"],
       },
       metrics: [
-        { n: "10", hu: "képes példa", en: "visual examples" },
+        { n: "9", hu: "képes példa", en: "visual examples" },
         { n: "5", hu: "ellenőrzési pont", en: "check points" },
         { n: "HU/EN", hu: "egyeztetés", en: "communication" },
       ],
@@ -5512,7 +5549,7 @@
 
     Object.assign(projects[2], {
       category: "garden",
-      location: { hu: "Budapesti udvar és bejárati rész", en: "Budapest yard and entrance area" },
+      location: { hu: "Udvar és bejárati rész", en: "Yard and entrance area" },
       timeline: { hu: "szezonális rendbetétel", en: "seasonal clean-up" },
       client: { hu: "bérlemény / Airbnb előkészítés", en: "rental / Airbnb preparation" },
       problem: {
@@ -5544,11 +5581,12 @@
         category: "airbnb",
         type: { hu: "Airbnb / bérlőváltás", en: "Airbnb / tenant turnover" },
         cover: "assets/budapest-airbnb-living-room.jpg",
-        comparison: true,
-        before: "assets/budapest-airbnb-before-turnover-matched.jpg",
+        comparison: false,
+        before: "assets/budapest-airbnb-before-turnover-bed.jpg",
         after: "assets/budapest-airbnb-living-room.jpg",
         title: { hu: "Lakásfrissítés vendégérkezés előtt", en: "Apartment refresh before guest arrival" },
-        location: { hu: "Budapesti Airbnb lakás", en: "Budapest Airbnb apartment" },
+        galleryTitle: { hu: "Példák: lakások vendégérkezés előtt", en: "Examples: apartments before guest arrival" },
+        location: { hu: "Airbnb-lakás", en: "Airbnb apartment" },
         timeline: { hu: "vendégérkezéshez igazítva", en: "planned around guest arrival" },
         client: { hu: "vendégváltás előtt", en: "before guest turnover" },
         summary: {
@@ -5584,21 +5622,22 @@
           en: ["issue list", "work-in-progress photos", "finished condition", "owner-ready update"],
         },
         metrics: [
-          { n: "10", hu: "fotó", en: "photos" },
+          { n: "11", hu: "fotó", en: "photos" },
           { n: "4", hu: "javítási típus", en: "repair types" },
           { n: "1", hu: "kapcsolattartási pont", en: "contact point" },
         ],
         photos: [
           ["assets/budapest-gallery-airbnb-before-1.jpg", "before", { hu: "Vendégváltás előtti lakott állapot: a nappalit rendezettebbé és fotózhatóbbá kell tenni.", en: "Lived-in condition before guest turnover: the living room needs to become tidier and easier to present." }],
+          ["assets/budapest-airbnb-before-turnover-bed.jpg", "before", { hu: "Gyűrött ágynemű és ott hagyott ruha a vendégváltás előtt.", en: "Rumpled bedding and a left-behind shirt before the guest turnover." }],
           ["assets/budapest-gallery-airbnb-process-1.jpg", "process", { hu: "Airbnb előkészítés takarítással és ellenőrzéssel, teljesebb lakótérben látható munkával.", en: "Airbnb preparation with cleaning and checking, shown in a fuller living-space context." }],
+          ["assets/cleaning-services-floor-sweeping.jpg", "process", { hu: "Porszívózás világos laminált padlón.", en: "Vacuuming a light laminate floor." }],
+          ["assets/cleaning-services-apartment-counter.jpg", "process", { hu: "Konyhai felületek takarítása vödörrel és kendővel.", en: "Cleaning kitchen surfaces with a bucket and cloth." }],
           ["assets/budapest-gallery-airbnb-after-1.jpg", "after", { hu: "Kész, rendezett nappali vendégérkezéshez: tiszta, átlátható és használható tér.", en: "Finished living room for guest arrival: clean, clear and usable." }],
           ["assets/budapest-gallery-airbnb-after-2.jpg", "after", { hu: "Rendezett hálószoba átadás előtt, tiszta textillel és ellenőrizhető összképpel.", en: "Tidy bedroom before handover, with clean textiles and a reviewable overall condition." }],
           ["assets/budapest-gallery-airbnb-after-3.jpg", "after", { hu: "Világos, teljes nappali kész állapotban, amely jól mutat vendégfotón és átadáskor.", en: "Bright full living room in finished condition, suitable for guest photos and handover." }],
-          ["assets/budapest-airbnb-living-room.jpg", "after", { hu: "Hétköznapi budapesti nappali rendezett, vendégfogadásra kész állapotban.", en: "Everyday Budapest living room in a tidy, guest-ready condition." }],
-          ["assets/budapest-finished-room-2.jpg", "after", { hu: "Frissen festett, egyszerű budapesti szoba tiszta járófelülettel.", en: "Freshly painted, simple Budapest room with clear circulation." }],
-          ["assets/budapest-finished-room-1.jpg", "after", { hu: "Világos budapesti lakószoba rendezett falakkal, átadásra kész állapotban.", en: "Bright Budapest living room with tidy walls, ready for handover." }],
+          ["assets/budapest-airbnb-living-room.jpg", "after", { hu: "Hétköznapi nappali rendezett, vendégfogadásra kész állapotban.", en: "Everyday living room in a tidy, guest-ready condition." }],
+          ["assets/budapest-finished-room-1.jpg", "after", { hu: "Világos lakószoba rendezett falakkal, átadásra kész állapotban.", en: "Bright living room with tidy walls, ready for handover." }],
           ["assets/budapest-airbnb-bedroom.jpg", "after", { hu: "Tiszta, visszafogott hálószoba, amely vendégnek és tulajdonosnak is könnyen ellenőrizhető.", en: "Clean, understated bedroom that is easy for both guest and owner to review." }],
-          ["assets/budapest-gallery-airbnb-after-4.jpg", "after", { hu: "Kompakt Airbnb lakótér kész állapotban, rendezett fallal és használható elrendezéssel.", en: "Compact Airbnb living area in finished condition, with tidy walls and usable layout." }],
         ],
       },
       {
@@ -5606,11 +5645,12 @@
         category: "office",
         type: { hu: "Iroda / képviseleti tér", en: "Office / representative space" },
         cover: "assets/budapest-office-finished-1.jpg",
-        comparison: true,
-        before: "assets/budapest-office-before-touchup-matched.jpg",
+        comparison: false,
+        before: "assets/budapest-office-process-wall-touchup.jpg",
         after: "assets/budapest-office-finished-1.jpg",
         title: { hu: "Iroda gyors frissítése látogatás előtt", en: "Office touch-up before a visit" },
-        location: { hu: "Budapesti iroda", en: "Budapest office" },
+        galleryTitle: { hu: "Példák: irodák vendégfogadás előtt", en: "Examples: offices before a visit" },
+        location: { hu: "Iroda", en: "Office" },
         timeline: { hu: "rövid, célzott munka", en: "short, focused work" },
         client: { hu: "nemzetközi környezet", en: "international environment" },
         summary: {
@@ -5648,19 +5688,17 @@
         metrics: [
           { n: "HU/EN", hu: "kommunikáció", en: "communication" },
           { n: "5", hu: "ellenőrzési pont", en: "check points" },
-          { n: "10", hu: "kép", en: "images" },
+          { n: "8", hu: "kép", en: "images" },
         ],
         photos: [
-          ["assets/budapest-gallery-office-before-1.jpg", "before", { hu: "Üres irodatér frissítés előtt: a cél a tiszta, használatra kész munkakörnyezet.", en: "Empty office before refresh, with the goal of a clean, usable work environment." }],
-          ["assets/budapest-gallery-office-before-2.jpg", "before", { hu: "Nagyobb nyitott iroda átadás előtt, ahol a teljes tér összképe számít.", en: "Large open office before handover, where the overall impression matters." }],
-          ["assets/budapest-office-process-wall-touchup.jpg", "process", { hu: "Szervezett javítófestés egy budapesti iroda kisebb falszakaszán.", en: "Organised touch-up painting on a small wall section in a Budapest office." }],
-          ["assets/budapest-gallery-office-process-1.jpg", "process", { hu: "Nagyobb irodai munkatér ellenőrzése frissítés előtt, teljesebb perspektívából.", en: "Larger office workspace reviewed before refresh, shown from a wider perspective." }],
-          ["assets/budapest-office-finished-1.jpg", "after", { hu: "Rendezett budapesti irodatér tiszta falakkal és hétköznapi berendezéssel.", en: "Tidy Budapest office with clean walls and practical furnishings." }],
-          ["assets/budapest-office-finished-2.jpg", "after", { hu: "Világos, látogatófogadásra kész budapesti váró- és közösségi tér.", en: "Bright Budapest waiting and shared area ready to receive visitors." }],
-          ["assets/budapest-office-finished-3.jpg", "after", { hu: "Egyszerű budapesti tárgyaló egységes falakkal és rendezett összképpel.", en: "Simple Budapest meeting room with consistent walls and an orderly appearance." }],
+          ["assets/budapest-gallery-office-process-1.jpg", "before", { hu: "Nagyobb irodai munkatér ellenőrzése frissítés előtt, teljesebb perspektívából.", en: "Larger office workspace reviewed before refresh, shown from a wider perspective." }],
+          ["assets/budapest-gallery-office-before-3.jpg", "before", { hu: "Üres irodahelyiség nagy ablakokkal és reluxával.", en: "Empty office room with large windows and blinds." }],
+          ["assets/budapest-office-process-wall-touchup.jpg", "process", { hu: "Szervezett javítófestés egy iroda kisebb falszakaszán.", en: "Organised touch-up painting on a small wall section in an office." }],
+          ["assets/budapest-office-finished-1.jpg", "after", { hu: "Rendezett irodatér tiszta falakkal és hétköznapi berendezéssel.", en: "Tidy office with clean walls and practical furnishings." }],
+          ["assets/budapest-office-finished-2.jpg", "after", { hu: "Világos, látogatófogadásra kész váró- és közösségi tér.", en: "Bright waiting and shared area ready to receive visitors." }],
+          ["assets/budapest-office-finished-3.jpg", "after", { hu: "Egyszerű tárgyaló egységes falakkal és rendezett összképpel.", en: "Simple meeting room with consistent walls and an orderly appearance." }],
           ["assets/budapest-gallery-office-after-1.jpg", "after", { hu: "Kész tárgyaló jellegű tér, tiszta falakkal és rendezett összképpel.", en: "Finished meeting-style room with clean walls and an orderly appearance." }],
           ["assets/budapest-gallery-office-after-2.jpg", "after", { hu: "Tágas iroda teljes nézetben, rendezett munkaállomásokkal.", en: "Spacious office shown in full view, with orderly workstations." }],
-          ["assets/budapest-gallery-office-after-3.jpg", "after", { hu: "Teljes irodatér használat közben: a frissített környezet professzionálisabb képet ad.", en: "Full office area in use, with the refreshed environment supporting a more professional feel." }],
         ],
       },
       {
@@ -5668,11 +5706,12 @@
         category: "handyman",
         type: { hu: "Kisebb javítások / átadás", en: "Small repairs / handover" },
         cover: "assets/budapest-airbnb-bedroom.jpg",
-        comparison: true,
+        comparison: false,
         before: "assets/budapest-handyman-before-matched.jpg",
         after: "assets/budapest-airbnb-bedroom.jpg",
         title: { hu: "Apró hibákból rendezett átadás", en: "Small defects turned into a tidy handover" },
-        location: { hu: "Budapesti bérlemény", en: "Budapest rental property" },
+        galleryTitle: services[3].galleryTitle,
+        location: { hu: "Bérlemény", en: "Rental property" },
         timeline: { hu: "átadás előtti javítás", en: "pre-handover repairs" },
         client: { hu: "tulajdonos / kezelő", en: "owner / manager" },
         summary: {
@@ -5709,7 +5748,7 @@
         },
         metrics: [
           { n: "1", hu: "szervezett kör", en: "organised visit" },
-          { n: "10", hu: "fotó", en: "photos" },
+          { n: "9", hu: "fotó", en: "photos" },
           { n: "5+", hu: "tipikus apró hiba", en: "typical small defects" },
         ],
         photos: services[3].photos,
@@ -5924,7 +5963,7 @@
           const detail = problemDetails[Number(btn.dataset.situationGallery)];
           const galleryProject = detail ? projects[detail.projectIndex] : null;
           if (!galleryProject) return;
-          openGallery(projectLightboxImages(galleryProject), 0, tx(galleryProject.title));
+          openGallery(projectLightboxImages(galleryProject), 0, tx(galleryProject.galleryTitle));
         });
       });
       document.querySelectorAll("[data-project-filter]").forEach((btn) => {
@@ -5941,7 +5980,7 @@
       document.querySelectorAll("[data-service]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const item = services[Number(btn.dataset.service)];
-          openGallery(item.photos, 0, tx(item.title));
+          openGallery(item.photos, 0, tx(item.galleryTitle));
         });
       });
       document.querySelectorAll("[data-project]").forEach((btn) => {
@@ -5950,7 +5989,7 @@
       document.querySelectorAll("[data-project-gallery]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const project = projects[Number(btn.dataset.projectGallery)];
-          openGallery(projectLightboxImages(project), 0, tx(project.title));
+          openGallery(projectLightboxImages(project), 0, tx(project.galleryTitle));
         });
       });
       document.querySelectorAll("[data-close]").forEach((btn) => {
@@ -6037,8 +6076,9 @@
       const modal = document.getElementById("projectModal");
       modal.setAttribute("aria-labelledby", "projectModalTitle");
       openModal(modal);
+      // Projects without a before/after pair (comparison: false) show one image, no slider.
       const compare = document.getElementById("compare");
-      initCompare(compare);
+      if (compare) initCompare(compare);
       document.querySelector("[data-full-comparison]")?.addEventListener("click", () => openFullComparison(index));
       document.querySelectorAll("[data-phase-filter]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -6065,7 +6105,7 @@
             <h2 id="galleryModalTitle">${compareText("fullComparisonTitle")}</h2>
             <p>${compareText("fullComparisonDescription")}</p>
             <div class="comparison-key">
-              <span><b>${compareText("compareBefore")}</b>${photoCaption([item.before, "before", { hu: `${tx(item.title)} - kiinduló állapot`, en: `${tx(item.title)} - starting condition` }])}</span>
+              <span><b>${compareBeforeLabel(item)}</b>${photoCaption([item.before, "before", compareBeforeCaption(item)])}</span>
               <span><b>${compareText("compareAfter")}</b>${photoCaption([item.after, "after", { hu: `${tx(item.title)} - kész állapot`, en: `${tx(item.title)} - finished condition` }])}</span>
             </div>
           </aside>
@@ -6094,6 +6134,9 @@
     let compareFrame = 0;
     let comparePendingClientX = 0;
     let compareDocumentListenersBound = false;
+    // Touch fallback for browsers without Pointer Events (older iOS Safari).
+    let compareTouchFallbackListenersBound = false;
+    let activeCompareTouch = null;
 
     const comparePercentFromClientX = (state, clientX) => {
       if (!state?.rect?.width) return 50;
@@ -6220,10 +6263,94 @@
       renderCompareFromClientX(activeCompareDrag, event.clientX);
     };
 
+    const findCompareTouch = (touches, identifier) => [...touches].find((touch) => touch.identifier === identifier);
+
+    const finishCompareTouch = (event, { finalUpdate = false } = {}) => {
+      if (!activeCompareTouch) return;
+      const state = activeCompareTouch;
+      const touch = event ? findCompareTouch(event.changedTouches || [], state.identifier) : null;
+      if (finalUpdate && touch) renderCompareFromClientX(state, touch.clientX);
+      if (compareFrame) {
+        cancelAnimationFrame(compareFrame);
+        compareFrame = 0;
+      }
+      state.compare.classList.remove("is-dragging");
+      activeCompareTouch = null;
+    };
+
+    const bindCompareTouchFallbackListeners = () => {
+      if (compareTouchFallbackListenersBound) return;
+      compareTouchFallbackListenersBound = true;
+      document.addEventListener(
+        "touchmove",
+        (event) => {
+          if (!activeCompareTouch) return;
+          const touch = findCompareTouch(event.changedTouches, activeCompareTouch.identifier) || findCompareTouch(event.touches, activeCompareTouch.identifier);
+          if (!touch) return;
+          const dx = touch.clientX - activeCompareTouch.startX;
+          const dy = touch.clientY - activeCompareTouch.startY;
+          if (activeCompareTouch.touchIntent === "pending") {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+              setComparePosition(activeCompareTouch.compare, activeCompareTouch.startValue);
+              finishCompareTouch();
+              return;
+            }
+            if (Math.abs(dx) >= Math.abs(dy)) activeCompareTouch.touchIntent = "drag";
+          }
+          if (event.cancelable && Math.abs(dx) >= Math.abs(dy)) event.preventDefault();
+          comparePendingClientX = touch.clientX;
+          if (compareFrame) return;
+          compareFrame = requestAnimationFrame(() => {
+            compareFrame = 0;
+            if (!activeCompareTouch) return;
+            renderCompareFromClientX(activeCompareTouch, comparePendingClientX);
+          });
+        },
+        { passive: false }
+      );
+      document.addEventListener("touchend", (event) => finishCompareTouch(event, { finalUpdate: true }), { passive: true });
+      document.addEventListener("touchcancel", (event) => finishCompareTouch(event), { passive: true });
+      window.addEventListener("blur", () => finishCompareTouch());
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") finishCompareTouch();
+      });
+      window.addEventListener("resize", () => finishCompareTouch());
+      window.addEventListener("orientationchange", () => finishCompareTouch());
+    };
+
+    const startCompareTouchFallback = (compare, event) => {
+      if (activeCompareTouch) finishCompareTouch();
+      if (event.changedTouches.length !== 1) return;
+      const touch = event.changedTouches[0];
+      const rect = compare.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      activeCompareTouch = {
+        compare,
+        identifier: touch.identifier,
+        rect,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        startValue: Number(compare.getAttribute("aria-valuenow")) || 50,
+        touchIntent: "pending"
+      };
+      compare.classList.add("is-dragging");
+      compare.focus({ preventScroll: true });
+      renderCompareFromClientX(activeCompareTouch, touch.clientX);
+    };
+
     const initCompare = (compare) => {
       if (compare.dataset.bound === "true") return;
       compare.dataset.bound = "true";
-      bindCompareDocumentListeners();
+      if (window.PointerEvent) {
+        bindCompareDocumentListeners();
+      } else {
+        bindCompareTouchFallbackListeners();
+        compare.addEventListener(
+          "touchstart",
+          (event) => startCompareTouchFallback(compare, event),
+          { passive: true }
+        );
+      }
       compare.addEventListener("keydown", (event) => {
         const current = Number(compare.getAttribute("aria-valuenow")) || 50;
         const step = event.shiftKey ? 5 : 1;
@@ -6257,7 +6384,7 @@
             const imageIndex = Number(btn.dataset.slideTo);
             if (carousel.dataset.carouselAction === "gallery") {
               const project = projects[Number(carousel.dataset.projectIndex)];
-              openGallery(project.images, imageIndex, tx(project.title));
+              openGallery(project.images, imageIndex, tx(project.galleryTitle));
               return;
             }
             showCarousel(id, imageIndex);
@@ -6267,7 +6394,7 @@
           btn.addEventListener("click", () => {
             const project = projects[Number(carousel.dataset.projectIndex)];
             if (carousel.dataset.carouselAction === "gallery") {
-              openGallery(project.images, Number(btn.dataset.slide), tx(project.title));
+              openGallery(project.images, Number(btn.dataset.slide), tx(project.galleryTitle));
               return;
             }
             openProject(Number(carousel.dataset.projectIndex));
@@ -6360,9 +6487,9 @@
             </div>
           </div>
           <aside class="gallery-info">
-            <small class="eyebrow">${title}</small>
-            <h2 id="galleryModalTitle">${state.lang === "hu" ? "Képes munkafolyamat" : "Visual work process"}</h2>
-            <p>${state.lang === "hu" ? "Lapozzon a képek között, húzza oldalra mobilon, vagy nagyítsa ki a részleteket. A képek illusztratív példák; a konkrét feladatot mindig a helyszín saját fotói alapján egyeztetjük." : "Browse with the arrows, swipe on mobile or zoom in to inspect details. Images are illustrative examples; the actual scope is always agreed from photos of the specific property."}</p>
+            <small class="eyebrow">${state.lang === "hu" ? "Képgaléria" : "Image gallery"}</small>
+            <h2 id="galleryModalTitle">${title}</h2>
+            <p>${state.lang === "hu" ? "A képek különböző helyszínekről származó példák, nem egyetlen munka lépései. Lapozzon a képek között, húzza oldalra mobilon, vagy nagyítsa ki a részleteket; a konkrét feladatot mindig a helyszín saját fotói alapján egyeztetjük." : "The images are examples from different properties, not the steps of a single job. Browse with the arrows, swipe on mobile or zoom in to inspect details; the actual scope is always agreed from photos of the specific property."}</p>
             <div class="thumb-grid" id="thumbs">${photos.map((p, i) => `<button type="button" data-thumb="${i}" aria-label="${photoCaption(p)}"><img src="${img(p[0], 420)}" alt="" loading="lazy" decoding="async"><span class="thumb-zoom" aria-hidden="true"></span></button>`).join("")}</div>
           </aside>
         </div>`;

@@ -10,14 +10,14 @@
     ],
     "width": 1600
   },
-  "budapest-airbnb-before-turnover-matched.jpg": {
+  "budapest-airbnb-before-turnover-bed.jpg": {
     "height": 1067,
-    "sha256": "3e239b2da5356c3341df4252c49d5587d713ca95cccd4317f6b183890723fa0c",
+    "sha256": "9fd725f80d8f3a64589269197ac323af942ebbfe9bb990f9c40909fece64ff04",
     "variants": [
-      "budapest-airbnb-before-turnover-matched-480w.webp",
-      "budapest-airbnb-before-turnover-matched-800w.webp",
-      "budapest-airbnb-before-turnover-matched-1200w.webp",
-      "budapest-airbnb-before-turnover-matched-1600w.webp"
+      "budapest-airbnb-before-turnover-bed-480w.webp",
+      "budapest-airbnb-before-turnover-bed-800w.webp",
+      "budapest-airbnb-before-turnover-bed-1200w.webp",
+      "budapest-airbnb-before-turnover-bed-1600w.webp"
     ],
     "width": 1600
   },
@@ -219,17 +219,6 @@
     ],
     "width": 1600
   },
-  "budapest-gallery-airbnb-after-4.jpg": {
-    "height": 1068,
-    "sha256": "5f2abf8511dc3e31170e1ca051c68b871c36c2adb0e1f5e834f5b8aa3ad83f53",
-    "variants": [
-      "budapest-gallery-airbnb-after-4-480w.webp",
-      "budapest-gallery-airbnb-after-4-800w.webp",
-      "budapest-gallery-airbnb-after-4-1200w.webp",
-      "budapest-gallery-airbnb-after-4-1600w.webp"
-    ],
-    "width": 1600
-  },
   "budapest-gallery-airbnb-before-1.jpg": {
     "height": 1600,
     "sha256": "fe5459603b9235daa0efe57e34dd9006afbc21f0efc7b7e7f4fa111701f834d4",
@@ -248,17 +237,6 @@
       "budapest-gallery-airbnb-process-1-800w.webp",
       "budapest-gallery-airbnb-process-1-1200w.webp",
       "budapest-gallery-airbnb-process-1-1600w.webp"
-    ],
-    "width": 1600
-  },
-  "budapest-gallery-drywall-after-1.jpg": {
-    "height": 1067,
-    "sha256": "86668ecedf92d2f9daef18cb80e2a694057d8ef105ad009d2b61b27018eb93b6",
-    "variants": [
-      "budapest-gallery-drywall-after-1-480w.webp",
-      "budapest-gallery-drywall-after-1-800w.webp",
-      "budapest-gallery-drywall-after-1-1200w.webp",
-      "budapest-gallery-drywall-after-1-1600w.webp"
     ],
     "width": 1600
   },
@@ -337,17 +315,6 @@
     ],
     "width": 1600
   },
-  "budapest-gallery-drywall-process-6.jpg": {
-    "height": 1067,
-    "sha256": "01689cc85a63f9aee5b3ff4b5a434f0f8233196d5692ff5d40aa0fc46323d6a1",
-    "variants": [
-      "budapest-gallery-drywall-process-6-480w.webp",
-      "budapest-gallery-drywall-process-6-800w.webp",
-      "budapest-gallery-drywall-process-6-1200w.webp",
-      "budapest-gallery-drywall-process-6-1600w.webp"
-    ],
-    "width": 1600
-  },
   "budapest-gallery-handyman-after-1.jpg": {
     "height": 1067,
     "sha256": "d4cae8f7965260c4069120e4f7af3691bc7157005c71ea9ea6f39586660ee38c",
@@ -400,26 +367,15 @@
     ],
     "width": 1067
   },
-  "budapest-gallery-handyman-before-2.jpg": {
+  "budapest-gallery-handyman-before-3.jpg": {
     "height": 1600,
-    "sha256": "37c602ce746b91c72f6b9e41628d46cb241e63037df050def11120b27bbe2a6e",
+    "sha256": "296745f8e36130a9cb6910b15b311424d6bcd440657f650d1c85e8d02977057c",
     "variants": [
-      "budapest-gallery-handyman-before-2-480w.webp",
-      "budapest-gallery-handyman-before-2-800w.webp",
-      "budapest-gallery-handyman-before-2-1200w.webp"
+      "budapest-gallery-handyman-before-3-480w.webp",
+      "budapest-gallery-handyman-before-3-800w.webp",
+      "budapest-gallery-handyman-before-3-1067w.webp"
     ],
-    "width": 1200
-  },
-  "budapest-gallery-handyman-process-1.jpg": {
-    "height": 900,
-    "sha256": "c24a09b803561849e8a148b0f00b822ac58d0622758b9c6d2ae96eb88812ceb1",
-    "variants": [
-      "budapest-gallery-handyman-process-1-480w.webp",
-      "budapest-gallery-handyman-process-1-800w.webp",
-      "budapest-gallery-handyman-process-1-1200w.webp",
-      "budapest-gallery-handyman-process-1-1600w.webp"
-    ],
-    "width": 1600
+    "width": 1067
   },
   "budapest-gallery-handyman-process-2.jpg": {
     "height": 1600,
@@ -453,38 +409,15 @@
     ],
     "width": 1600
   },
-  "budapest-gallery-office-after-3.jpg": {
-    "height": 1068,
-    "sha256": "b5956cae769c26ea3ee1799db8c16bd7324040a490db87ef6b0453f99d0fb9e7",
+  "budapest-gallery-office-before-3.jpg": {
+    "height": 1600,
+    "sha256": "a48ef975fc272088fffc8de989bf17e040d7e011e47dd9f78e9be17f4e3397a9",
     "variants": [
-      "budapest-gallery-office-after-3-480w.webp",
-      "budapest-gallery-office-after-3-800w.webp",
-      "budapest-gallery-office-after-3-1200w.webp",
-      "budapest-gallery-office-after-3-1600w.webp"
+      "budapest-gallery-office-before-3-480w.webp",
+      "budapest-gallery-office-before-3-800w.webp",
+      "budapest-gallery-office-before-3-1067w.webp"
     ],
-    "width": 1600
-  },
-  "budapest-gallery-office-before-1.jpg": {
-    "height": 1067,
-    "sha256": "b46997067c7b2e871016621f60c469b5683814647dc9ac9d2e21372c4fa27575",
-    "variants": [
-      "budapest-gallery-office-before-1-480w.webp",
-      "budapest-gallery-office-before-1-800w.webp",
-      "budapest-gallery-office-before-1-1200w.webp",
-      "budapest-gallery-office-before-1-1600w.webp"
-    ],
-    "width": 1600
-  },
-  "budapest-gallery-office-before-2.jpg": {
-    "height": 1067,
-    "sha256": "6993ca8d2a4c361a3efcec0fc05cccfe85298b7bf471417f0943aae02f6fae4d",
-    "variants": [
-      "budapest-gallery-office-before-2-480w.webp",
-      "budapest-gallery-office-before-2-800w.webp",
-      "budapest-gallery-office-before-2-1200w.webp",
-      "budapest-gallery-office-before-2-1600w.webp"
-    ],
-    "width": 1600
+    "width": 1067
   },
   "budapest-gallery-office-process-1.jpg": {
     "height": 1067,
@@ -506,17 +439,6 @@
       "budapest-gallery-painting-before-1-1067w.webp"
     ],
     "width": 1067
-  },
-  "budapest-gallery-painting-before-2.jpg": {
-    "height": 1060,
-    "sha256": "bf43ff43577749c783ec6045f0e85f68b0e227b356cb904aebfc700bd958d01f",
-    "variants": [
-      "budapest-gallery-painting-before-2-480w.webp",
-      "budapest-gallery-painting-before-2-800w.webp",
-      "budapest-gallery-painting-before-2-1200w.webp",
-      "budapest-gallery-painting-before-2-1600w.webp"
-    ],
-    "width": 1600
   },
   "budapest-gallery-painting-process-1.jpg": {
     "height": 1600,
@@ -569,17 +491,6 @@
       "budapest-handyman-before-matched-800w.webp",
       "budapest-handyman-before-matched-1200w.webp",
       "budapest-handyman-before-matched-1600w.webp"
-    ],
-    "width": 1600
-  },
-  "budapest-office-before-touchup-matched.jpg": {
-    "height": 1067,
-    "sha256": "5a84a151eb29b40674c50d233fbd170c1de00a32e66409116da98854ccb73345",
-    "variants": [
-      "budapest-office-before-touchup-matched-480w.webp",
-      "budapest-office-before-touchup-matched-800w.webp",
-      "budapest-office-before-touchup-matched-1200w.webp",
-      "budapest-office-before-touchup-matched-1600w.webp"
     ],
     "width": 1600
   },
@@ -822,16 +733,16 @@
     ],
     "width": 1600
   },
-  "paint-showcase-galaxy-night-mural.jpg": {
-    "height": 1024,
-    "sha256": "3332ffa3240289e57f1e6d217f84a903eaa16780ad7e4de2c26a4ce9e951e3ea",
+  "paint-showcase-abstract-mural.jpg": {
+    "height": 1067,
+    "sha256": "aefe13f7d90358e1036239c58fdf3531819f6d27905245f461c4d4be9a6db9fb",
     "variants": [
-      "paint-showcase-galaxy-night-mural-480w.webp",
-      "paint-showcase-galaxy-night-mural-800w.webp",
-      "paint-showcase-galaxy-night-mural-1200w.webp",
-      "paint-showcase-galaxy-night-mural-1536w.webp"
+      "paint-showcase-abstract-mural-480w.webp",
+      "paint-showcase-abstract-mural-800w.webp",
+      "paint-showcase-abstract-mural-1200w.webp",
+      "paint-showcase-abstract-mural-1600w.webp"
     ],
-    "width": 1536
+    "width": 1600
   },
   "painting-wall-repairs-apartment-painting.jpg": {
     "height": 1600,

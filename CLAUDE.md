@@ -55,26 +55,28 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 - **Eredmény:** minden URL csak a saját nyelvét tartalmazza (nincs rejtett másik nyelvű `data-lang-panel`, `data-text-*` vagy `data-aria-*`). A nyelvváltó JS-sel a menüből, JS nélkül a `.lang-fallback` linkkel visz a pároldalra (az adatkezelési tájékoztatóról az angol főoldalra).
 - **Szabály új oldalhoz:** csak az oldal nyelvén írj szöveget. Kell egy `.lang-fallback` link a pároldalra, közvetlenül a `#langBtn` / `.language-selector` **elé**. A `seo-audit.mjs` mindkettőt ellenőrzi minden oldalon.
 
-## Folyamatban: vizuális frissítés a soproni oldal alapján
+## Lezárt feladat: vizuális frissítés a soproni oldal alapján
 
-- **Állapot:** felmérés és terv kész, **jóváhagyásra vár** (2026-12-02). A weboldalhoz még nem nyúltam.
-- **Terv, összehasonlítás és mind a 85 kép értékelése:** `docs/vizualis-frissites-terv.md`.
-- **Branch:** `claude/ecstatic-goldberg-y5xbo9` (a `main` `e58bbd5` commitjából). Merge a `main`-be csak a tulajdonos engedélyével.
-- **Tárgy:**
-  - a falfestés új textúrája és falra igazított területe;
-  - a takarítás oldal csúszkája;
-  - a kerti festőeffekt kivétele;
-  - a gyenge főoldali csúszkák egyképes kártyára cserélése;
-  - 11 kép kivétele;
-  - őszinte galériaszövegek (példaképek, helyjelölők város nélkül).
-
-  A szövegek (a galériaszövegeken kívül), nyelvek, URL-ek, menü, űrlap és WhatsApp-gombok nem változnak.
-- **Nyitott kérdések:** a terv 6. pontja (9 kérdés, mindegyiknél alapértelmezéssel).
+- **Állapot:** kész és ellenőrizve (2026-12-02), a tulajdonos jóváhagyásával merge a `main`-be. Terv, döntések, mind a 85 kép értékelése és az ellenőrzés: `docs/vizualis-frissites-terv.md`.
+- **Eredmény:**
+  - Falfestés (főoldal, festés oldal): absztrakt falfestmény-textúra (`paint-showcase-abstract-mural`). A főoldalon a festhető terület a `budapest-finished-room-1` falát követi, a konnektor kizárva.
+  - Takarítás oldal: előtte–utána csúszka („Előtte (szimulált)”); a csúszka használata nem nyitja meg a galériát. A kert oldalról lekerült a festőeffekt.
+  - Főoldal: a festés, a gipszkarton és az udvar csúszkája marad (az első kettő „szimulált” előtte-címkével), az Airbnb, az iroda és az átadás kártyája egyetlen képet mutat.
+  - 11 kép törölve, 3 soproni fotó és a textúra átvéve (`docs/IMAGE_ASSET_REGISTER.md`).
+  - Őszinte galériaszövegek: galériánként saját cím, „Starting point / Work step / Result” (Kiindulás / Munkafázis / Eredmény), helyjelölők és feliratok város nélkül, pontos képszámlálók.
+  - A szolgáltatásoldalak fő képe mind a 14 oldalon kitölti a keretét (nincs üres sáv a panel fölött).
+- **Szabály:** új képet nem töltünk le és nem találunk ki. Galériaképnél a `seo-audit.mjs` ellenőrzi a törölt képeket, a képszámlálókat, a fázis-címkéket, a helyjelölőket, a csúszkákat és a fő kép kitöltését; a `quote-form-tests.mjs` a takarítás-csúszkát és a kert/takarítás festőeffekt hiányát.
 
 ## Későbbi feladatok
 
 Feljegyzett, még nem javított hibák. Mindegyikhez előbb terv kell, a jóváhagyásom előtt ne javítsd.
 
-- Jelenleg nincs nyitott tétel.
+- **Soproni oldal (`sopron-property-services`): a szolgáltatásoldali fő kép nem tölti ki a keretet.** Ezt az ott dolgozó munkamenetnek kell javítania; ebből a repóból a soproni repóhoz nem nyúlunk.
+  - **Hiba:** asztali nézetben (pl. 1366×900) a fekvő fő kép alatt kb. 230 px üres, színátmenetes sáv marad a panel fölött. Érintett oldalak: karbantartás, kert, takarítás, Airbnb, külföldi tulajdonosok, mindkét nyelven. Az álló képes ezermester és festés oldalon nincs ilyen.
+  - **Ok:** a `.service-hero-visual` keretnek csak `min-height`-je van, ezért a kép `height: 100%` értéke nem érvényesül, és a kép a saját arányában marad.
+  - **Javítás (Budapesten így készült, 2026-12-02):** a `styles.css`-ben a `.service-hero-visual { display: flex; flex-direction: column; }` és a `.service-hero-visual > img { flex: 1 1 auto; height: auto; }` szabály. Így a kép kitölti a keretet, az álló képek magassága nem változik, mobilon pedig a panel továbbra is a kép alatt marad.
+  - **A soproni takarítás-csúszka** ugyanettől a hibától elcsúszik asztalon: az „utána” kép 330 px magas az 558 px-es keretben. Budapesten ezt úgy oldottuk meg, hogy a két kép, az osztóvonal, a címkék és a vezérlő egy `.cleaning-compare-media` dobozba került (`aspect-ratio: 1600 / 1068; flex: 1 1 auto;`, benne a két kép `position: absolute; inset: 0`). Mobilon a címkék a kép aljára kerültek, mert felül rácsúsztak a ↔ fogantyúra.
+  - **Ugyanitt egy második hiba (ellenőrizve):** a soproni csúszkára kattintva megnyílik a takarítás-galéria. Budapesten a `bindCleaningImageGallery` kihagyja a `.cleaning-compare-controls` elemből induló kattintást és billentyűt.
+  - **Ellenőrzés:** a fő kép alja és a keret alja között legfeljebb 1-2 px (a szegély) lehet 1366×900-on és 1180×820-on; mobilon (390×844) a kép és a panel között 16 px.
 
 > A véleménylinket és a kerületeket akkor adom meg, amikor egy feladathoz kellenek. Addig a szögletes zárójeles helyőrzőket ne írd be az oldalba, és ne találj ki helyettük adatot – kérdezz rá.

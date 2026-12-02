@@ -257,8 +257,20 @@
           </a>
         </div>
       </div>
-      <div class="service-hero-visual" data-reveal data-paint-reveal data-paint-mode="clean" data-paint-region="0.035,0.045 0.965,0.045 0.965,0.94 0.035,0.94" data-paint-brush="150" data-paint-fade-delay="3600" data-paint-color="#f7fbf7" data-paint-opacity="0.72" data-paint-accent="#4c8b86">
-        <img src="assets/cleaning-services-move-out-room.jpg" alt="Bright clean Budapest apartment room prepared for move-in or rental" loading="eager" decoding="async" srcset="assets/cleaning-services-move-out-room-480w.webp 480w, assets/cleaning-services-move-out-room-800w.webp 800w, assets/cleaning-services-move-out-room-1200w.webp 1200w, assets/cleaning-services-move-out-room-1600w.webp 1600w" sizes="(max-width: 700px) 95vw, (max-width: 1200px) 85vw, 493px" fetchpriority="high">
+      <div class="service-hero-visual cleaning-compare" data-reveal>
+        <div class="cleaning-compare-media">
+          <img class="cleaning-compare-after" src="assets/cleaning-services-move-out-room.jpg" alt="Bright clean Budapest apartment room prepared for move-in or rental" loading="eager" decoding="async" srcset="assets/cleaning-services-move-out-room-480w.webp 480w, assets/cleaning-services-move-out-room-800w.webp 800w, assets/cleaning-services-move-out-room-1200w.webp 1200w, assets/cleaning-services-move-out-room-1600w.webp 1600w" sizes="(max-width: 700px) 95vw, (max-width: 1200px) 85vw, 493px" fetchpriority="high" draggable="false">
+          <div class="cleaning-compare-before" aria-hidden="true">
+            <img src="assets/cleaning-services-move-out-room.jpg" alt="The same room with a simulated before-cleaning look" loading="eager" decoding="async" srcset="assets/cleaning-services-move-out-room-480w.webp 480w, assets/cleaning-services-move-out-room-800w.webp 800w, assets/cleaning-services-move-out-room-1200w.webp 1200w, assets/cleaning-services-move-out-room-1600w.webp 1600w" sizes="(max-width: 700px) 95vw, (max-width: 1200px) 85vw, 493px" draggable="false">
+          </div>
+          <div class="cleaning-compare-divider" aria-hidden="true"></div>
+          <span class="cleaning-compare-tag cleaning-compare-tag-before" aria-hidden="true"><span data-lang-panel="en">Before (simulated)</span></span>
+          <span class="cleaning-compare-tag cleaning-compare-tag-after" aria-hidden="true"><span data-lang-panel="en">After</span></span>
+          <div class="cleaning-compare-controls">
+            <label class="cleaning-compare-control-label" for="cleaning-compare-range"><span data-lang-panel="en">Drag the slider: before / after</span></label>
+            <input type="range" id="cleaning-compare-range" class="cleaning-compare-range" data-cleaning-compare-input min="0" max="100" value="50" step="1" aria-label="Before and after comparison slider">
+          </div>
+        </div>
         <div class="service-hero-panel">
           
           <span data-lang-panel="en">What matters</span>

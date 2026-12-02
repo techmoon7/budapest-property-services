@@ -1,6 +1,6 @@
 # Vizuális frissítés a soproni oldal alapján – felmérés és terv
 
-Állapot: **terv kész, jóváhagyásra vár** (2026-12-02). Branch: `claude/ecstatic-goldberg-y5xbo9` (a friss `main` `e58bbd5` commitjából). A weboldalhoz még nem nyúltam; ebben a lépésben csak ez a terv és a `CLAUDE.md` állapotjelzése változik. A `main`-be csak a tulajdonos engedélyével merge-ölök.
+Állapot: **kész és ellenőrizve** (2026-12-02): jóváhagyva az alapértelmezésekkel és egy kiegészítéssel (lásd „Döntések”), megvalósítva, ellenőrizve. Branch: `claude/ecstatic-goldberg-y5xbo9` (a `main` `e58bbd5` commitjából). A `main`-be a tulajdonos engedélyével került.
 
 Összehasonlítás alapja: `techmoon7/sopron-property-services` `main` (`95eb8d0`, a képgalériák átnézése utáni állapot), csak olvasva.
 
@@ -248,6 +248,20 @@ A munkapélda-kártyák saját címe és leírása (pl. „From tired walls to a
    - Kérdés: most csak a takarítás-csúszkánál javítsam (ott kötelező, különben a két fél elcsúszik), és a többit a „Későbbi feladatok” közé jegyezzem fel, vagy most mindet javítsam? *(Alapértelmezés: csak a takarításnál; a többi bekerül a „Későbbi feladatok” közé.)*
 9. **A kikerülő képfájlok** törlődjenek-e a repóból (webp-vel, manifesttel, nyilvántartással)? *(Alapértelmezés: igen, ahogy Sopronban.)*
 
+## Döntések (a tulajdonostól, 2026-12-02)
+
+1. Mind a 9 kérdésben az alapértelmezés érvényes, **egy kivétellel (8. kérdés):** a szolgáltatásoldali fő kép alatti üres sávot nem csak a takarítás oldalon, hanem **mind a 7 szolgáltatásoldalon, mindkét nyelven** javítani kell. A javítás módját a `CLAUDE.md` „Későbbi feladatok” része a soproni oldalhoz is leírja.
+2. Ha minden ellenőrzés hibátlan: pull request a `main`-be, merge, és a GitHub Pages workflow megvárása. Ha bármi hibás, nincs merge.
+
+### Eltérések a tervtől a megvalósítás közben
+
+- **A fő kép kitöltése** CSS-sel készült: a `.service-hero-visual` oszlopos flex-tároló lett, a kép `flex: 1 1 auto`. Az álló képes oldalak (ezermester, festés) nem változtak; mobilon a panel ugyanúgy a kép alatt van.
+- **A takarítás-csúszka** saját képdobozt kapott (`.cleaning-compare-media`), így a két fél mobilon sem csúszik el. Mobilon a címkék a kép aljára kerültek, mert felül rácsúsztak a ↔ fogantyúra.
+- **A csúszka nem nyitja meg a galériát:** a takarítás fő képe kattintásra galériát nyit. Sopronban a csúszka használata is megnyitja (ellenőrizve), Budapesten a vezérlőből induló kattintás és billentyű kivétel.
+- **A szimulált előtte-kép `alt`-ot kapott** („The same room with a simulated before-cleaning look” / „Ugyanez a szoba szimulált takarítás előtti állapotban”), mert a meglévő audit minden képhez nem üres `alt`-ot kér. Az `aria-hidden` doboz miatt a képernyőolvasó nem olvassa fel.
+- **Hibajavítás Sopronból:** az egyképes projektek ablakában a `script.js` hibát dobott (a hiányzó csúszkát próbálta inicializálni), és emiatt a fázisszűrő sem működött. A soproni `if (compare)` védelem átkerült, és teszt is őrzi.
+- **A projektablakok számlálói** (`metrics`: „10 képes példa”, „10 fotó”, „10 kép”) a tényleges képszámra javultak (9, 11, 8, 9).
+
 ## 7. Ellenőrzés (a jóváhagyás után, ugyanúgy, mint eddig)
 
 - **`seo-audit.mjs` bővítése**, negatív teszttel is kipróbálva:
@@ -271,6 +285,23 @@ A munkapélda-kártyák saját címe és leírása (pl. „From tired walls to a
   - a 3 megmaradó csúszka;
   - konzolhiba nincs.
 - **Minden galériát megnyitok** mindkét nyelven: a képszám egyezik, minden kép betölt, a címek és a feliratok a jóváhagyott szövegek.
+
+### Az ellenőrzés eredménye (2026-12-02, régi `main` `e58bbd5` és az új állapot összevetése, Playwright / Chromium)
+
+- `seo-audit.mjs` (19 oldal) és `quote-form-tests.mjs`: hibátlan. Az új ellenőrzéseket negatív teszttel is kipróbáltam: 11 szándékos hibára (törölt kép, képszámláló, „Budapest” helyjelölő és felirat, régi fázis-címke, galériacím, kert-festés, fő kép kitöltése, konnektor-kizárás, gyenge pár csúszkája, a takarítás-galéria védelme) mind jelzett.
+- `node --check script.js`, `git diff --check`: hibátlan. A `pages.yml` build-lépése helyben lefutott (esbuild-minifikálás, `__ASSET_VERSION__` csere, minden ellenőrző sor).
+- A kész, minifikált `_site` bejárása: 20 oldal × 2 méret (1366×900, 390×844), nincs 4xx/5xx kérés, konzolhiba, törött kép vagy hibás JSON-LD; mind a 21 belső linkcél él.
+- **Látható szöveg** (`innerText`, 20 oldal, JS-sel és JS nélkül): 14 oldal (JS-sel) és 16 oldal (JS nélkül) karakterre azonos. Eltérés csak a jóváhagyott helyeken: a két főoldal galériaszövegei, címkéi, számlálói és helyjelölői; a takarítás oldal csúszkacímkéi és vezérlőfelirata; a kert és a takarítás oldalról eltűnt festés-felirat.
+- **Képernyőképek** (20 oldal; 390×844, 844×390 és 1366×900 JS-sel; 390×844 és 1366×900 JS nélkül; képpontos összevetés): az impresszumok, az adatkezelési tájékoztató és a 404 mindenhol azonos. Az ezermester és a festés oldal is azonos (az álló fő képük nem változott). A többi oldalon csak a várt helyen van eltérés: a fő kép kitöltése, a takarítás-csúszka, az Airbnb „Before turnover” kártya és a főoldalak. Néhány JS nélküli eltérés lusta betöltésű képek időzítéséből adódott; betöltés után újrafotózva 0%.
+- **Fő kép kitöltése:** 1366×900-on és 1180×820-on mind a 14 oldalon a kép alja és a keret alja között csak a 1-2 px-es szegély van. 390×844-en a panel 16 px-re a kép alatt van, alatta 16 px margó; 844×390-en a kép kitölti a keretet.
+- **Falfestés**, egérrel (1366×900) és valódi érintési eseményekkel (390×844, 844×390), EN és HU:
+  - a főoldalon minden vonás után a falon van festék, az ablakon, az ajtón, a konnektoron, a padlón és a mennyezeten nincs (az átfutó vonások ellenére sem);
+  - a festés oldal fő képén a festék a felső sávban marad;
+  - az Airbnb-oldalon a festés működik; a régi és az új oldalon ugyanannyi képpont festődik.
+  - Meglévő, változatlan működés: minden új mozdulat letörli az előzőt, és a festhető területen kívül indított mozdulat nem fest.
+- **Takarítás-csúszka** (EN és HU; 1366×900 egérrel, 390×844 és 844×390 érintéssel, billentyűzettel): a két kép doboza minden méretben pontosan egyezik; a vezérlő használata (kattintás, nyilak, szóköz) nem nyitja meg a galériát. JS nélkül a vezérlő rejtve marad, a kép 50/50 állóképként látszik.
+- **Főoldali csúszkák** (3 db, EN és HU, egérrel, érintéssel, billentyűzettel): működnek; a festés és a gipszkarton címkéje „Before (simulated)” / „Előtte (szimulált)”, a teljes összehasonlításban is.
+- **Galériák** (1366×900 és 390×844, EN és HU): a 4 szolgáltatásgaléria, a 4 galériakártya, a 6 helyzetkártya és a 6 projektablak a helyes saját címmel nyílik. A képszám egyezik a kártyákon lévő számlálóval (10, 9, 10, 9, 11, 8), minden kép betölt, egyik feliratban sincs „Budapest”, és a fázisszűrő működik. Ezt a tesztet a fent leírt projektablak-hiba miatt futtattam újra a javítás után.
 
 ## 8. A 85 kép részletes táblázata
 
