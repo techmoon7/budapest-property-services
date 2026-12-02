@@ -55,6 +55,22 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 - **Eredmény:** minden URL csak a saját nyelvét tartalmazza (nincs rejtett másik nyelvű `data-lang-panel`, `data-text-*` vagy `data-aria-*`). A nyelvváltó JS-sel a menüből, JS nélkül a `.lang-fallback` linkkel visz a pároldalra (az adatkezelési tájékoztatóról az angol főoldalra).
 - **Szabály új oldalhoz:** csak az oldal nyelvén írj szöveget. Kell egy `.lang-fallback` link a pároldalra, közvetlenül a `#langBtn` / `.language-selector` **elé**. A `seo-audit.mjs` mindkettőt ellenőrzi minden oldalon.
 
+## Folyamatban: vizuális frissítés a soproni oldal alapján
+
+- **Állapot:** felmérés és terv kész, **jóváhagyásra vár** (2026-12-02). A weboldalhoz még nem nyúltam.
+- **Terv, összehasonlítás és mind a 85 kép értékelése:** `docs/vizualis-frissites-terv.md`.
+- **Branch:** `claude/ecstatic-goldberg-y5xbo9` (a `main` `e58bbd5` commitjából). Merge a `main`-be csak a tulajdonos engedélyével.
+- **Tárgy:**
+  - a falfestés új textúrája és falra igazított területe;
+  - a takarítás oldal csúszkája;
+  - a kerti festőeffekt kivétele;
+  - a gyenge főoldali csúszkák egyképes kártyára cserélése;
+  - 11 kép kivétele;
+  - őszinte galériaszövegek (példaképek, helyjelölők város nélkül).
+
+  A szövegek (a galériaszövegeken kívül), nyelvek, URL-ek, menü, űrlap és WhatsApp-gombok nem változnak.
+- **Nyitott kérdések:** a terv 6. pontja (9 kérdés, mindegyiknél alapértelmezéssel).
+
 ## Későbbi feladatok
 
 Feljegyzett, még nem javított hibák. Mindegyikhez előbb terv kell, a jóváhagyásom előtt ne javítsd.
