@@ -955,6 +955,22 @@ details[open] .disclosure-link {
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* The frame only has a min-height, so height: 100% cannot resolve on the image and it
+   kept its own aspect ratio, leaving an empty band above the panel on wide screens.
+   As a column flex item the image grows into the full frame height instead; portrait
+   images that are taller than the frame keep their full height as before. */
+.service-hero-visual {
+  display: flex;
+  flex-direction: column;
+}
+
+.service-hero-visual > img {
+  flex: 1 1 auto;
+  height: auto;
 }
 
 .service-hero-panel {
@@ -1887,6 +1903,170 @@ body[data-page="garden-maintenance"] .service-hero-visual > img {
 body[data-page="cleaning-services"] .showcase-photo img,
 body[data-page="cleaning-services"] .service-hero-visual > img {
   transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1), filter 320ms ease;
+}
+
+/* Cleaning page hero: before/after slider. One photo is shown twice; the left part is
+   "dirtied" with a CSS filter (labelled as simulated). Both images, the divider and the
+   tags sit in .cleaning-compare-media, so the two halves always cover exactly the same
+   box: the whole frame on wide screens, the image area above the panel on phones. */
+.cleaning-compare {
+  --cleaning-compare-pos: 50%;
+}
+
+.cleaning-compare-media {
+  position: relative;
+  z-index: 0;
+  flex: 1 1 auto;
+  aspect-ratio: 1600 / 1068;
+  overflow: hidden;
+}
+
+.cleaning-compare-media > .cleaning-compare-after,
+.cleaning-compare-before {
+  position: absolute;
+  inset: 0;
+}
+
+.cleaning-compare-after {
+  z-index: 1;
+}
+
+.cleaning-compare-before {
+  z-index: 2;
+  overflow: hidden;
+  clip-path: inset(0 calc(100% - var(--cleaning-compare-pos)) 0 0);
+  pointer-events: none;
+}
+
+.cleaning-compare-before img {
+  filter: saturate(0.42) brightness(0.78) contrast(0.95) sepia(0.14);
+}
+
+.cleaning-compare-before::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(120, 108, 88, 0.32), rgba(90, 80, 62, 0.14) 55%, transparent 85%);
+  mix-blend-mode: multiply;
+}
+
+.cleaning-compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cleaning-compare-pos);
+  z-index: 3;
+  width: 3px;
+  margin-left: -1.5px;
+  background: rgba(255, 250, 242, 0.94);
+  box-shadow: 0 0 0 1px rgba(16, 44, 33, 0.22), 0 8px 20px rgba(16, 44, 33, 0.22);
+  pointer-events: none;
+}
+
+.cleaning-compare-divider::before {
+  content: "\2194";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.97);
+  box-shadow: 0 10px 24px rgba(16, 44, 33, 0.28);
+  color: var(--green2);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.cleaning-compare-tag {
+  position: absolute;
+  top: 64px;
+  z-index: 4;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(18, 44, 33, 0.78);
+  color: #fffaf2;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.cleaning-compare-tag-before {
+  left: 18px;
+}
+
+.cleaning-compare-tag-after {
+  right: 18px;
+}
+
+.cleaning-compare-controls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, rgba(18, 44, 33, 0.72), transparent);
+}
+
+/* Without JS (or if script.js fails) the slider stays a still 50/50 image: hide the
+   range control that would not do anything. */
+.cleaning-compare:not(.cleaning-compare-ready) .cleaning-compare-controls {
+  display: none;
+}
+
+.cleaning-compare-control-label {
+  flex: 0 0 auto;
+  max-width: 40%;
+  color: #fffaf2;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.cleaning-compare-range {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  accent-color: var(--accent2);
+  cursor: ew-resize;
+}
+
+@media (max-width: 760px) {
+  .cleaning-compare-controls {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .cleaning-compare-control-label {
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+
+  /* The image is short on phones: keep the tags clear of the wrapped controls and the
+     divider handle in the middle. */
+  .cleaning-compare-tag {
+    top: auto;
+    bottom: 12px;
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cleaning-compare-before,
+  .cleaning-compare-divider {
+    transition: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

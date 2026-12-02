@@ -121,3 +121,42 @@ The project modal galleries on the home pages previously loaded 35 photos direct
 | `assets/budapest-gallery-office-after-1.jpg` | hotlinked Pexels ID 7534216 | [7534216](https://www.pexels.com/photo/modern-interior-of-office-room-7534216/) | Max Vakhtbovych | Pexels License |
 | `assets/budapest-gallery-office-after-2.jpg` | hotlinked Pexels ID 36631699 | [36631699](https://www.pexels.com/photo/spacious-modern-office-interior-with-open-cubicles-36631699/) | DOAN THANH BINH | Pexels License |
 | `assets/budapest-gallery-office-after-3.jpg` | hotlinked Pexels ID 1181406 | [1181406](https://www.pexels.com/photo/group-of-people-on-a-conference-room-1181406/) | Christina Morillo | Pexels License |
+
+## 2026-12-02 – Visual refresh based on the Sopron site (see `docs/vizualis-frissites-terv.md`)
+
+All 85 images used on the site were reviewed by eye (Budapest / Central-European fit, quality, fit to the gallery or card). The site still states that the images are illustrative examples, not completed client projects.
+
+### Removed (files, WebP variants and `scripts/image-manifest.json` entries deleted)
+
+| File | Reason |
+|---|---|
+| `assets/budapest-gallery-drywall-after-1.jpg` | American / Latin-American flat (US-style switch plate, arched doorway, brick façade). |
+| `assets/budapest-gallery-painting-before-2.jpg` | Australian house (sash windows, corrugated metal fence, washing line). |
+| `assets/budapest-gallery-office-before-2.jpg` | Office with Spanish-language wall slogans. |
+| `assets/budapest-gallery-office-after-3.jpg` | US city view and a meeting with many recognisable faces. |
+| `assets/budapest-gallery-airbnb-after-4.jpg` | Hotel room (key-card switch, kettle, twin beds), not an apartment. |
+| `assets/budapest-gallery-handyman-before-2.jpg` | Poster made of recognisable celebrity portraits; not a "before" condition. |
+| `assets/budapest-gallery-office-before-1.jpg` | Dark office floor with a strong green colour cast. |
+| `assets/budapest-airbnb-before-turnover-matched.jpg` | "Before" image that is only a darkened copy of `budapest-airbnb-living-room.jpg`. |
+| `assets/budapest-office-before-touchup-matched.jpg` | Artificial blurred stain on the wall of `budapest-office-finished-1.jpg`. |
+| `assets/budapest-gallery-handyman-process-1.jpg` | Pixel-identical to `handyman-services-wall-fixtures.jpg`, which stays. |
+| `assets/budapest-gallery-drywall-process-6.jpg` | Same worker and scene as `budapest-gallery-drywall-process-4.jpg`. |
+| `assets/paint-showcase-galaxy-night-mural.jpg` / `.webp` | Wall-paint texture (starry sky); replaced by an abstract mural, see below. |
+
+### Added from the Sopron Property Services site (same files, also used there)
+
+The Sopron site replaced every image it shared with this site on 2026-10-10. These four files are reused here on purpose (owner decision, 2026-12-02), so they now appear on both sites. They were copied byte for byte together with their WebP variants and manifest entries (no re-encoding).
+
+| Local file | Sopron file | Use here | Pexels photo | Photographer | Licence |
+|---|---|---|---|---|---|
+| `assets/paint-showcase-abstract-mural.jpg` / `.webp` | `paint-showcase-galaxy-night-mural.jpg` / `.webp` (content: abstract mural) | Wall-paint texture (homepage hero, painting page hero) | [2838545](https://www.pexels.com/photo/contemporary-art-2838545/) | Ann H | Pexels License |
+| `assets/budapest-airbnb-before-turnover-bed.jpg` | `airbnb-before-turnover-matched.jpg` | Airbnb page "Before turnover" card, homepage "Airbnb turnover" situation card, Airbnb gallery (starting point) | [37073368](https://www.pexels.com/photo/cozy-and-unmade-bed-with-striped-sheet-37073368/) | Griselda Belba | Pexels License |
+| `assets/budapest-gallery-handyman-before-3.jpg` | `gallery-handyman-before-1.jpg` | Handyman gallery (starting point) | [8454347](https://www.pexels.com/photo/photo-of-an-untidy-and-messy-white-wooden-closet-8454347/) | Ron Lach | Pexels License |
+| `assets/budapest-gallery-office-before-3.jpg` | `gallery-office-before-1.jpg` | Office gallery (starting point) | [19837082](https://www.pexels.com/photo/empty-room-interior-19837082/) | Molnár Tamás Photography | Pexels License |
+
+### Changed use of existing images
+
+- Homepage work examples: the Airbnb, office and handover cards show one image instead of a weak before/after slider; the painting, drywall and garden sliders stay. `budapest-painting-before-matched.jpg` and `budapest-drywall-before-matched.jpg` are digitally edited copies of their "after" images and are labelled "Before (simulated)" / "Előtte (szimulált)".
+- Homepage "Office or representative space" situation card: `budapest-office-process-wall-touchup.jpg`.
+- Galleries: `budapest-painting-before-matched.jpg` (painting, starting point), `budapest-finished-room-2.jpg` (drywall, result; removed from the Airbnb gallery), `cleaning-services-floor-sweeping.jpg` and `cleaning-services-apartment-counter.jpg` (Airbnb, work steps), `budapest-airbnb-bedroom.jpg` (handyman, result); `handyman-services-wall-fixtures.jpg` moved to work step, `budapest-gallery-office-process-1.jpg` to starting point.
+- Cleaning page hero: before/after slider on `cleaning-services-move-out-room.jpg`; the "before" half is the same photo with a CSS filter and is labelled as simulated.
