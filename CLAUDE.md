@@ -67,6 +67,16 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
   - A szolgáltatásoldalak fő képe mind a 14 oldalon kitölti a keretét (nincs üres sáv a panel fölött).
 - **Szabály:** új képet nem töltünk le és nem találunk ki. Galériaképnél a `seo-audit.mjs` ellenőrzi a törölt képeket, a képszámlálókat, a fázis-címkéket, a helyjelölőket, a csúszkákat és a fő kép kitöltését; a `quote-form-tests.mjs` a takarítás-csúszkát és a kert/takarítás festőeffekt hiányát.
 
+## Szezonális effekt: hulló hópelyhek
+
+- **Mikor:** december 1. és január 6. között (a látogató helyi dátuma szerint, minden évben magától), oldalbetöltés után kb. 5 másodpercig. Utána elhalványul, és a réteg kikerül a DOM-ból.
+- **Hol:** minden oldalon, mindkét nyelven, a 404 kivételével (az nem tölti be a `script.js`-t).
+- **Gyakoriság:** böngésző-munkamenetenként egyszer (`sessionStorage`, kulcs: `bps-snow-shown`). Ha a tároló nem érhető el, nem jelenik meg.
+- **Nem jelenik meg:** `prefers-reduced-motion` mellett és JS nélkül.
+- **Nem zavar:** a réteg `aria-hidden` és `pointer-events: none`, így nem fog el kattintást vagy érintést.
+- **Kód:** `script.js` (`snowSeasonActive`, `initSeasonalSnow`, `scheduleSeasonalSnow`), `styles.css` (`.bps-snow`). Kikapcsolás: a `scheduleSeasonalSnow();` hívás törlése, vagy a dátumhatár módosítása a `snowSeasonActive`-ben.
+- **Tesztek:** a `quote-form-tests.mjs` dátumokkal ellenőrzi az időszakot és a feltételeket, a `seo-audit.mjs` a CSS-réteget.
+
 ## Későbbi feladatok
 
 Feljegyzett, még nem javított hibák. Mindegyikhez előbb terv kell, a jóváhagyásom előtt ne javítsd.
