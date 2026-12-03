@@ -4768,3 +4768,53 @@ html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bou
 html:not(.bps-reveal) .header[data-nav-enhanced="true"]:not([data-nav-events-bound]) .lang-fallback ~ .language-selector {
   display: none;
 }
+
+/* Seasonal snowfall (script.js, initSeasonalSnow): decorative only. The layer never
+   takes a click or a touch, animates only transform/opacity and is removed from the
+   DOM after about 5 seconds. */
+.bps-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  opacity: 1;
+  transition: opacity 800ms ease;
+}
+
+.bps-snow.bps-snow-fading {
+  opacity: 0;
+}
+
+.bps-snow span {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff;
+  /* The page background is cream: a soft shadow keeps the white flakes visible. */
+  box-shadow: 0 0 3px rgba(40, 58, 70, 0.38);
+  opacity: var(--opacity);
+  pointer-events: none;
+  will-change: transform;
+  animation: bps-snow-fall var(--duration) linear var(--delay) both;
+}
+
+@keyframes bps-snow-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(var(--drift), calc(100vh + 24px), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bps-snow {
+    display: none;
+  }
+}

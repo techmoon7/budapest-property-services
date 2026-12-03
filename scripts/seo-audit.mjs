@@ -565,6 +565,17 @@ for (const url of sitemapUrls) {
   }
 }
 
+// Seasonal snowfall (script.js, initSeasonalSnow): the layer is fixed, never takes a click
+// or a touch, and is hidden for prefers-reduced-motion. The 404 page does not load script.js.
+{
+  const css = read("styles.css");
+  const layer = css.match(/\n\.bps-snow \{([^}]*)\}/)?.[1] || "";
+  if (!/position: fixed;/.test(layer) || !/pointer-events: none;/.test(layer)) fail("styles.css: the .bps-snow layer must be position: fixed with pointer-events: none");
+  if (!/\.bps-snow span \{[^}]*pointer-events: none;/.test(css)) fail("styles.css: snowflakes must not take pointer events");
+  if (!/@media \(prefers-reduced-motion: reduce\) \{\s*\.bps-snow \{\s*display: none;/.test(css)) fail("styles.css: hide the snowfall for prefers-reduced-motion");
+  if (/<script[^>]*\ssrc="[^"]*script\.js/.test(read("404.html"))) fail("404.html: must not load script.js (no snowfall there)");
+}
+
 const robots = read("robots.txt");
 if (!/Sitemap:\s*https:\/\/budapestpropertyservices\.hu\/sitemap\.xml/i.test(robots)) fail("robots.txt: missing sitemap directive");
 if (/Disallow:\s*\/hu/i.test(robots)) fail("robots.txt: /hu is blocked");

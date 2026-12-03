@@ -5151,6 +5151,69 @@
     routeLanguage,
   };
 
+  // ---------------------------------------------------------------------
+  // Seasonal snowfall: 1 December – 6 January (the visitor's local date, every
+  // year, no code change needed). Fine white flakes for about 5 seconds after the
+  // page has loaded, then they fade out and the layer is removed from the DOM.
+  // Shown at most once per browser session. Purely decorative: aria-hidden and
+  // pointer-events: none (styles.css), so it never blocks a click or a touch.
+  // Not shown with prefers-reduced-motion, without sessionStorage (it could not
+  // be limited to once per visit), on the 404 page or without JS.
+  // ---------------------------------------------------------------------
+  const snowSeasonActive = (date) => {
+    const month = date.getMonth();
+    const day = date.getDate();
+    return (month === 11 && day >= 1) || (month === 0 && day <= 6);
+  };
+
+  const initSeasonalSnow = () => {
+    if (document.body?.dataset.page === "not-found") return;
+    if (!snowSeasonActive(new Date())) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    const snowStorageKey = "bps-snow-shown";
+    try {
+      if (window.sessionStorage.getItem(snowStorageKey)) return;
+      window.sessionStorage.setItem(snowStorageKey, "1");
+    } catch {
+      return;
+    }
+
+    const layer = document.createElement("div");
+    layer.className = "bps-snow";
+    layer.setAttribute("aria-hidden", "true");
+    const flakeCount = window.innerWidth < 700 ? 12 : 22;
+    for (let i = 0; i < flakeCount; i += 1) {
+      const flake = document.createElement("span");
+      flake.style.setProperty("--x", `${(Math.random() * 100).toFixed(2)}vw`);
+      flake.style.setProperty("--size", `${(3 + Math.random() * 4).toFixed(1)}px`);
+      flake.style.setProperty("--drift", `${Math.round(Math.random() * 80 - 40)}px`);
+      flake.style.setProperty("--duration", `${(3.4 + Math.random() * 1.6).toFixed(2)}s`);
+      flake.style.setProperty("--delay", `${(Math.random() * 1.2).toFixed(2)}s`);
+      flake.style.setProperty("--opacity", (0.55 + Math.random() * 0.4).toFixed(2));
+      layer.appendChild(flake);
+    }
+    document.body.appendChild(layer);
+
+    let removed = false;
+    const removeLayer = () => {
+      if (removed) return;
+      removed = true;
+      layer.remove();
+    };
+    window.setTimeout(() => {
+      layer.classList.add("bps-snow-fading");
+      layer.addEventListener("transitionend", removeLayer, { once: true });
+      window.setTimeout(removeLayer, 1200);
+    }, 4200);
+  };
+
+  const scheduleSeasonalSnow = () => {
+    const start = () => window.setTimeout(initSeasonalSnow, 300);
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+  };
+  scheduleSeasonalSnow();
+
   if (["property-maintenance", "handyman-services", "painting-wall-repairs", "garden-maintenance", "cleaning-services", "airbnb-property-maintenance", "property-management-foreign-owners", "impresszum", "privacy"].includes(document.body?.dataset.page)) {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", initStandalonePage, { once: true });
