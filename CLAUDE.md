@@ -69,13 +69,17 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 
 ## Szezonális effekt: hulló hópelyhek
 
-- **Mikor:** december 1. és január 6. között (a látogató helyi dátuma szerint, minden évben magától), oldalbetöltés után kb. 5 másodpercig. Utána elhalványul, és a réteg kikerül a DOM-ból.
+- **Mikor:** december 1. és február 6. között (a látogató helyi dátuma szerint, minden évben magától), **minden oldalbetöltéskor és újratöltéskor**. Kb. 4,7 másodperc hóesés, utána 1 másodperc alatt elhalványul, és a réteg kikerül a DOM-ból.
 - **Hol:** minden oldalon, mindkét nyelven, a 404 kivételével (az nem tölti be a `script.js`-t).
-- **Gyakoriság:** böngésző-munkamenetenként egyszer (`sessionStorage`, kulcs: `bps-snow-shown`). Ha a tároló nem érhető el, nem jelenik meg.
-- **Nem jelenik meg:** `prefers-reduced-motion` mellett és JS nélkül.
-- **Nem zavar:** a réteg `aria-hidden` és `pointer-events: none`, így nem fog el kattintást vagy érintést.
-- **Kód:** `script.js` (`snowSeasonActive`, `initSeasonalSnow`, `scheduleSeasonalSnow`), `styles.css` (`.bps-snow`). Kikapcsolás: a `scheduleSeasonalSnow();` hívás törlése, vagy a dátumhatár módosítása a `snowSeasonActive`-ben.
-- **Tesztek:** a `quote-form-tests.mjs` dátumokkal ellenőrzi az időszakot és a feltételeket, a `seo-audit.mjs` a CSS-réteget.
+- **Kinézet:**
+  - asztalon 72, tableten 54, mobilon (700 px alatt) 36 pehely, három mélységi rétegben;
+  - távoli: kicsi, halvány, lassú pötty; középső: nagyobb pötty; közeli: 15–32 px-es SVG-kristály, éles, gyorsabb, lassan forog;
+  - minden pehely egyetlen elem egyetlen animációval: hullámzó pályán esik (három pályaváltozat), a kristályok közben lassan forognak;
+  - a fehér pelyhek jeges kékesszürke kontúrt és puha fényt kapnak, hogy a krémszínű háttéren és a képeken is látszódjanak.
+- **Nem jelenik meg:** `prefers-reduced-motion` mellett és JS nélkül. Böngészőtárolót nem használ.
+- **Nem zavar:** a réteg és minden pehely `aria-hidden` / `pointer-events: none`, így nem fog el kattintást vagy érintést. Csak `transform` és `opacity` animáció fut (a GPU-n), JS csak az induláskor.
+- **Kód:** `script.js` (`snowSeasonActive`, `initSeasonalSnow`, `scheduleSeasonalSnow`), `styles.css` (`.bps-snow`, `.bps-snow-flake`, `.bps-snow-crystal`, `@keyframes bps-snow-path-1…3`). Kikapcsolás: a `scheduleSeasonalSnow();` hívás törlése, vagy a dátumhatár módosítása a `snowSeasonActive`-ben.
+- **Tesztek:** a `quote-form-tests.mjs` dátumokkal ellenőrzi az időszakot és a feltételeket; a `seo-audit.mjs` a réteg és a pelyhek `pointer-events`-jét, a csak-`transform` kulcskockákat és a reduced-motion szabályt.
 
 ## Későbbi feladatok
 
