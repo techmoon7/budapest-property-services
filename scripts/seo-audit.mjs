@@ -565,13 +565,21 @@ for (const url of sitemapUrls) {
   }
 }
 
-// Seasonal snowfall (script.js, initSeasonalSnow): the layer is fixed, never takes a click
-// or a touch, and is hidden for prefers-reduced-motion. The 404 page does not load script.js.
+// Seasonal snowfall (script.js, initSeasonalSnow): the layer is fixed, neither the layer
+// nor any flake takes a click or a touch, only transform/opacity are animated, and it is
+// hidden for prefers-reduced-motion. The 404 page does not load script.js.
 {
   const css = read("styles.css");
-  const layer = css.match(/\n\.bps-snow \{([^}]*)\}/)?.[1] || "";
+  const rule = (selector) => css.match(new RegExp(`\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] || "";
+  const layer = rule(".bps-snow");
   if (!/position: fixed;/.test(layer) || !/pointer-events: none;/.test(layer)) fail("styles.css: the .bps-snow layer must be position: fixed with pointer-events: none");
-  if (!/\.bps-snow span \{[^}]*pointer-events: none;/.test(css)) fail("styles.css: snowflakes must not take pointer events");
+  for (const selector of [".bps-snow-flake"]) {
+    if (!/pointer-events: none;/.test(rule(selector))) fail(`styles.css: ${selector} must not take pointer events`);
+  }
+  for (const name of ["bps-snow-path-1", "bps-snow-path-2", "bps-snow-path-3"]) {
+    const frames = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] || "";
+    if (!frames || /(?:^|[\s{;])(?!transform)[a-z-]+:/.test(frames.replace(/transform:/g, ""))) fail(`styles.css: @keyframes ${name} must animate transform only`);
+  }
   if (!/@media \(prefers-reduced-motion: reduce\) \{\s*\.bps-snow \{\s*display: none;/.test(css)) fail("styles.css: hide the snowfall for prefers-reduced-motion");
   if (/<script[^>]*\ssrc="[^"]*script\.js/.test(read("404.html"))) fail("404.html: must not load script.js (no snowfall there)");
 }
