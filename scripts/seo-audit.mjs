@@ -566,8 +566,9 @@ for (const url of sitemapUrls) {
 }
 
 // Seasonal snowfall (script.js, initSeasonalSnow): the layer is fixed, neither the layer
-// nor any flake takes a click or a touch, only transform/opacity are animated, and it is
-// hidden for prefers-reduced-motion. The 404 page does not load script.js.
+// nor any flake or glint takes a click or a touch, only transform/opacity are animated,
+// a hidden tab pauses every animation, and it is hidden for prefers-reduced-motion. The
+// 404 page does not load script.js.
 {
   const css = read("styles.css");
   const rule = (selector) => css.match(new RegExp(`\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] || "";
@@ -580,6 +581,12 @@ for (const url of sitemapUrls) {
     const frames = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] || "";
     if (!frames || /(?:^|[\s{;])(?!transform)[a-z-]+:/.test(frames.replace(/transform:/g, ""))) fail(`styles.css: @keyframes ${name} must animate transform only`);
   }
+  const glint = rule(".bps-snow-glint::after");
+  if (!/pointer-events: none;/.test(glint)) fail("styles.css: .bps-snow-glint::after must not take pointer events");
+  if (!/animation: bps-snow-glint /.test(glint)) fail("styles.css: .bps-snow-glint::after must run @keyframes bps-snow-glint");
+  const glintFrames = css.match(/@keyframes bps-snow-glint \{([\s\S]*?)\n\}/)?.[1] || "";
+  if (!glintFrames || /(?:^|[\s{;])[a-z-]+:/.test(glintFrames.replace(/(?:transform|opacity):/g, ""))) fail("styles.css: @keyframes bps-snow-glint must animate transform and opacity only");
+  if (!/\n\.bps-snow\.bps-snow-paused \.bps-snow-flake,\s*\.bps-snow\.bps-snow-paused \.bps-snow-glint::after \{\s*animation-play-state: paused;/.test(css)) fail("styles.css: a hidden tab (.bps-snow-paused) must pause the flakes and the glints");
   if (!/@media \(prefers-reduced-motion: reduce\) \{\s*\.bps-snow \{\s*display: none;/.test(css)) fail("styles.css: hide the snowfall for prefers-reduced-motion");
   if (/<script[^>]*\ssrc="[^"]*script\.js/.test(read("404.html"))) fail("404.html: must not load script.js (no snowfall there)");
 }
