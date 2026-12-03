@@ -386,7 +386,8 @@ assert.match(
 
 // Seasonal snowfall (script.js, initSeasonalSnow): only 1 December – 6 February on the
 // visitor's local date, on every page load (no storage limit), never with reduced
-// motion, never on the 404 page; the layer is decorative and removed again.
+// motion, never on the 404 page; 59 s of visible snow (a hidden tab pauses it), then a
+// 1 s fade and removal; every 6th crystal glints; the layer is decorative.
 const snowSeasonSource = scriptSource.match(/const snowSeasonActive = \(date\) => \{[\s\S]*?\n {2}\};/)?.[0];
 assert.ok(snowSeasonSource, "script.js must define snowSeasonActive(date)");
 const snowSeasonActive = new Function(`${snowSeasonSource}\nreturn snowSeasonActive;`)();
@@ -419,6 +420,164 @@ assert.doesNotMatch(snowInit, /Storage/, "snowfall shows on every page load: no 
 assert.match(snowInit, /layer\.setAttribute\("aria-hidden", "true"\)/, "the snow layer is decorative");
 assert.match(snowInit, /layer\.remove\(\)/, "the snow layer is removed from the DOM afterwards");
 assert.match(scriptSource, /scheduleSeasonalSnow\(\);\s*\n\s*if \(\["property-maintenance"/, "snowfall runs on the home page and on every subpage");
+assert.match(snowInit, /let remaining = 59000;/, "59 s of full snowfall before the fade");
+assert.match(snowInit, /addEventListener\("visibilitychange", onVisibilityChange\)/, "a hidden tab pauses the snowfall");
+
+// Run initSeasonalSnow against a tiny fake DOM and a fake clock.
+const snowInitSource = scriptSource.match(/const initSeasonalSnow = \(\) => \{[\s\S]*?\n {2}\};/)?.[0];
+assert.ok(snowInitSource, "script.js must define initSeasonalSnow()");
+const runSnow = ({ width = 1366, hidden = false, inSeason = true, reducedMotion = false, page = "home" } = {}) => {
+  let now = 0;
+  let nextId = 1;
+  const timers = new Map();
+  const docListeners = new Map();
+  const makeElement = () => {
+    const classes = new Set();
+    const listeners = new Map();
+    const element = {
+      children: [],
+      attributes: {},
+      props: {},
+      removed: false,
+      get className() { return [...classes].join(" "); },
+      set className(value) { classes.clear(); value.split(/\s+/).filter(Boolean).forEach((name) => classes.add(name)); },
+      classList: {
+        add: (name) => classes.add(name),
+        remove: (name) => classes.delete(name),
+        contains: (name) => classes.has(name),
+      },
+      setAttribute(name, value) { this.attributes[name] = value; },
+      appendChild(child) {
+        if (child.isFragment) this.children.push(...child.children.splice(0));
+        else this.children.push(child);
+        return child;
+      },
+      addEventListener: (type, listener) => listeners.set(type, listener),
+      fire: (type) => listeners.get(type)?.(),
+      remove() { this.removed = true; },
+    };
+    element.style = { setProperty: (name, value) => { element.props[name] = value; } };
+    return element;
+  };
+  const body = makeElement();
+  body.dataset = { page };
+  const document = {
+    hidden,
+    body,
+    createElement: () => makeElement(),
+    createDocumentFragment: () => Object.assign(makeElement(), { isFragment: true }),
+    addEventListener: (type, listener) => docListeners.set(type, listener),
+    removeEventListener: (type, listener) => { if (docListeners.get(type) === listener) docListeners.delete(type); },
+  };
+  const window = {
+    innerWidth: width,
+    matchMedia: () => ({ matches: reducedMotion }),
+    setTimeout: (callback, delay) => { const id = nextId++; timers.set(id, { at: now + delay, callback }); return id; },
+    clearTimeout: (id) => timers.delete(id),
+  };
+  const performance = { now: () => now };
+  const advance = (ms) => {
+    const end = now + ms;
+    for (;;) {
+      const due = [...timers].filter(([, timer]) => timer.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!due) break;
+      timers.delete(due[0]);
+      now = due[1].at;
+      due[1].callback();
+    }
+    now = end;
+  };
+  const setHidden = (value) => { document.hidden = value; docListeners.get("visibilitychange")?.(); };
+  const init = new Function("window", "document", "performance", "snowSeasonActive", `${snowInitSource}\nreturn initSeasonalSnow;`)(window, document, performance, () => inSeason);
+  init();
+  const layer = body.children[0];
+  return { layer, advance, setHidden, docListeners, flakes: layer?.children || [] };
+};
+
+{
+  const desktop = runSnow();
+  assert.equal(desktop.flakes.length, 72, "desktop: 72 flakes");
+  const glints = desktop.flakes.filter((flake) => flake.classList.contains("bps-snow-glint"));
+  const crystals = desktop.flakes.filter((flake) => flake.classList.contains("bps-snow-crystal"));
+  assert.equal(glints.length, 4, "desktop: 4 glinting crystals");
+  assert.ok(glints.every((flake) => flake.classList.contains("bps-snow-crystal")), "only crystals glint");
+  assert.ok(glints.length / crystals.length >= 0.15 && glints.length / crystals.length <= 0.2, "about 15–20 % of the crystals glint");
+  glints.forEach((flake) => {
+    const time = parseFloat(flake.props["--glint-time"]);
+    const delay = parseFloat(flake.props["--glint-delay"]);
+    assert.ok(time >= 4.5 && time <= 9, "each glint has its own 4.5–9 s cycle");
+    assert.ok(delay <= 0 && delay >= -time, "each glint starts at a random point of its cycle");
+  });
+  assert.equal(desktop.layer.attributes["aria-hidden"], "true");
+  desktop.advance(58999);
+  assert.ok(!desktop.layer.classList.contains("bps-snow-fading"), "still snowing just before 59 s");
+  desktop.advance(1);
+  assert.ok(desktop.layer.classList.contains("bps-snow-fading"), "the fade starts at 59 s");
+  assert.ok(!desktop.docListeners.has("visibilitychange"), "no visibility listener during the fade");
+  desktop.advance(1299);
+  assert.ok(!desktop.layer.removed, "the layer stays during the 1 s fade");
+  desktop.advance(1);
+  assert.ok(desktop.layer.removed, "the layer is removed at the latest 1.3 s after the fade starts");
+
+  const early = runSnow();
+  early.advance(59000);
+  early.layer.fire("transitionend");
+  assert.ok(early.layer.removed, "the layer is removed as soon as the fade ends");
+
+  const tablet = runSnow({ width: 900 });
+  assert.equal(tablet.flakes.length, 54, "tablet: 54 flakes");
+  assert.equal(tablet.flakes.filter((flake) => flake.classList.contains("bps-snow-glint")).length, 3, "tablet: 3 glints");
+  const mobile = runSnow({ width: 390 });
+  assert.equal(mobile.flakes.length, 36, "mobile: 36 flakes");
+  assert.equal(mobile.flakes.filter((flake) => flake.classList.contains("bps-snow-glint")).length, 2, "mobile: 2 glints");
+
+  // A hidden tab pauses both the animations (class) and the 59 s clock.
+  const paused = runSnow();
+  paused.advance(20000);
+  paused.setHidden(true);
+  assert.ok(paused.layer.classList.contains("bps-snow-paused"), "hidden tab: animations paused");
+  paused.advance(300000);
+  assert.ok(!paused.layer.classList.contains("bps-snow-fading"), "hidden tab: the clock does not run");
+  paused.setHidden(false);
+  assert.ok(!paused.layer.classList.contains("bps-snow-paused"), "visible again: animations go on");
+  paused.advance(38999);
+  assert.ok(!paused.layer.classList.contains("bps-snow-fading"), "visible again: the remaining time is kept");
+  paused.advance(1);
+  assert.ok(paused.layer.classList.contains("bps-snow-fading"), "the fade starts after 59 s of visible time");
+  paused.setHidden(true);
+  assert.ok(!paused.layer.classList.contains("bps-snow-paused"), "hiding the tab during the fade changes nothing");
+  paused.advance(1300);
+  assert.ok(paused.layer.removed, "removed after the fade");
+
+  // Loaded in a background tab: paused from the start, 59 s once the tab is shown.
+  const background = runSnow({ hidden: true });
+  assert.ok(background.layer.classList.contains("bps-snow-paused"), "background tab: starts paused");
+  background.advance(600000);
+  assert.ok(!background.layer.classList.contains("bps-snow-fading"), "background tab: no countdown");
+  background.setHidden(false);
+  background.advance(58999);
+  assert.ok(!background.layer.classList.contains("bps-snow-fading"));
+  background.advance(1);
+  assert.ok(background.layer.classList.contains("bps-snow-fading"), "background tab: 59 s after it is shown");
+
+  // Several quick switches do not add up or lose time.
+  const flicker = runSnow();
+  for (let i = 0; i < 10; i += 1) {
+    flicker.advance(3000);
+    flicker.setHidden(true);
+    flicker.advance(7000);
+    flicker.setHidden(false);
+    flicker.setHidden(false);
+  }
+  flicker.advance(28999);
+  assert.ok(!flicker.layer.classList.contains("bps-snow-fading"), "repeated switches keep the remaining time");
+  flicker.advance(1);
+  assert.ok(flicker.layer.classList.contains("bps-snow-fading"), "repeated switches: fade after 59 s visible");
+
+  assert.equal(runSnow({ inSeason: false }).layer, undefined, "no layer outside the season");
+  assert.equal(runSnow({ reducedMotion: true }).layer, undefined, "no layer with reduced motion");
+  assert.equal(runSnow({ page: "not-found" }).layer, undefined, "no layer on the 404 page");
+}
 
 let opening = false;
 const guardedSubmit = () => {

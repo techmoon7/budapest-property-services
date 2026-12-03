@@ -69,17 +69,19 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 
 ## Szezonális effekt: hulló hópelyhek
 
-- **Mikor:** december 1. és február 6. között (a látogató helyi dátuma szerint, minden évben magától), **minden oldalbetöltéskor és újratöltéskor**. Kb. 4,7 másodperc hóesés, utána 1 másodperc alatt elhalványul, és a réteg kikerül a DOM-ból.
+- **Mikor:** december 1. és február 6. között (a látogató helyi dátuma szerint, minden évben magától), **minden oldalbetöltéskor és újratöltéskor**. 59 másodperc hóesés végig ugyanolyan sűrűn (a pelyhek folyamatosan újraindulnak felülről), utána 1 másodperc alatt elhalványul, és a réteg kikerül a DOM-ból (összesen kb. 60 mp).
+- **Rejtett lapon:** ha a lap a háttérbe kerül (`visibilitychange`), minden animáció megáll (`.bps-snow-paused`), és a 60 mp-es óra sem jár; újra láthatóan onnan folytatódik. A háttérben megnyitott lap szünetelve indul. Az elhalványulás alatt ez már nem számít.
 - **Hol:** minden oldalon, mindkét nyelven, a 404 kivételével (az nem tölti be a `script.js`-t).
 - **Kinézet:**
   - asztalon 72, tableten 54, mobilon (700 px alatt) 36 pehely, három mélységi rétegben;
   - távoli: kicsi, halvány, lassú pötty; középső: nagyobb pötty; közeli: 15–32 px-es SVG-kristály, éles, gyorsabb, lassan forog;
   - minden pehely egyetlen elem egyetlen animációval: hullámzó pályán esik (három pályaváltozat), a kristályok közben lassan forognak;
-  - a fehér pelyhek jeges kékesszürke kontúrt és puha fényt kapnak, hogy a krémszínű háttéren és a képeken is látszódjanak.
+  - a fehér pelyhek jeges kékesszürke kontúrt és puha fényt kapnak, hogy a krémszínű háttéren és a képeken is látszódjanak;
+  - gyémántcsillanás: minden 6. kristály (kb. 17%: asztalon 4, tableten 3, mobilon 2) saját, 4,5–9 mp-es ritmusban, véletlen fázisban felvillan: egy kis négyágú fénycsillag (fehér, jeges kontúr, beégetett fényudvar) kb. 0,6–1,3 mp alatt felragyog és elhalványul, a kristállyal együtt esik és forog.
 - **Nem jelenik meg:** `prefers-reduced-motion` mellett és JS nélkül. Böngészőtárolót nem használ.
-- **Nem zavar:** a réteg és minden pehely `aria-hidden` / `pointer-events: none`, így nem fog el kattintást vagy érintést. Csak `transform` és `opacity` animáció fut (a GPU-n), JS csak az induláskor.
-- **Kód:** `script.js` (`snowSeasonActive`, `initSeasonalSnow`, `scheduleSeasonalSnow`), `styles.css` (`.bps-snow`, `.bps-snow-flake`, `.bps-snow-crystal`, `@keyframes bps-snow-path-1…3`). Kikapcsolás: a `scheduleSeasonalSnow();` hívás törlése, vagy a dátumhatár módosítása a `snowSeasonActive`-ben.
-- **Tesztek:** a `quote-form-tests.mjs` dátumokkal ellenőrzi az időszakot és a feltételeket; a `seo-audit.mjs` a réteg és a pelyhek `pointer-events`-jét, a csak-`transform` kulcskockákat és a reduced-motion szabályt.
+- **Nem zavar:** a réteg, minden pehely és csillanás `aria-hidden` / `pointer-events: none`, így nem fog el kattintást vagy érintést. Csak `transform` és `opacity` animáció fut (a GPU-n; a csillanásnál sincs animált blur vagy árnyék), JS csak az induláskor és láthatóságváltáskor fut.
+- **Kód:** `script.js` (`snowSeasonActive`, `initSeasonalSnow`, `scheduleSeasonalSnow`; az időtartam a `let remaining = 59000;` sorban), `styles.css` (`.bps-snow`, `.bps-snow-flake`, `.bps-snow-crystal`, `.bps-snow-glint::after`, `.bps-snow-paused`, `@keyframes bps-snow-path-1…3`, `@keyframes bps-snow-glint`). Kikapcsolás: a `scheduleSeasonalSnow();` hívás törlése, vagy a dátumhatár módosítása a `snowSeasonActive`-ben.
+- **Tesztek:** a `quote-form-tests.mjs` dátumokkal ellenőrzi az időszakot és a feltételeket, és hamis órával, hamis DOM-mal lefuttatja az `initSeasonalSnow`-t (pehely- és csillanásszám, 59 + 1 mp, szünet rejtett lapon, háttérben indított lap, eltávolítás); a `seo-audit.mjs` a réteg, a pelyhek és a csillanás `pointer-events`-jét, a csak-`transform`/`opacity` kulcskockákat, a szüneteltető és a reduced-motion szabályt.
 
 ## Későbbi feladatok
 
