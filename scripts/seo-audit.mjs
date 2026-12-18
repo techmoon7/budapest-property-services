@@ -615,6 +615,24 @@ for (const url of sitemapUrls) {
   if (/<script[^>]*\ssrc="[^"]*script\.js/.test(read("404.html"))) fail("404.html: must not load script.js (no snowfall there)");
 }
 
+// Service-page contact card: the related-page links are direct children of the card
+// (after the Google link, before the service-area note), and styles.css separates them
+// with a muted middle dot hidden from screen readers and puts the note on its own line.
+{
+  for (const page of pages.filter((item) => item.key !== "home" && !legalPages.has(item.key))) {
+    const contact = read(page.file).match(/<section id="contact"[\s\S]*?<\/section>/)?.[0] || "";
+    const row = contact.match(/<\/a><\/div>\s*((?:<a class="text-btn" href="[^"]*"><span data-lang-panel="[a-z]+">[^<]*<\/span><\/a>\s*)+)<small>/)?.[1] || "";
+    const count = (row.match(/<a class="text-btn"/g) || []).length;
+    if (count < 2) fail(`${page.file}: contact card related links must be direct a.text-btn children before the service-area note`);
+  }
+  const css = read("styles.css");
+  const rule = (selector) => css.match(new RegExp(`\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] || "";
+  if (!/display: inline-block;/.test(rule(".contact-card > a.text-btn"))) fail("styles.css: contact card related links must wrap as whole units (inline-block)");
+  const separator = rule(".contact-card > a.text-btn:not(:last-of-type)::after");
+  if (!separator.includes('content: "·" / "";') || !/color: var\(--muted\);/.test(separator)) fail("styles.css: contact card related links need a muted middle-dot separator hidden from screen readers");
+  if (!/display: block;/.test(rule(".contact-card > a.text-btn ~ small"))) fail("styles.css: the contact card service-area note must start on its own line");
+}
+
 const robots = read("robots.txt");
 if (!/Sitemap:\s*https:\/\/budapestpropertyservices\.hu\/sitemap\.xml/i.test(robots)) fail("robots.txt: missing sitemap directive");
 if (/Disallow:\s*\/hu/i.test(robots)) fail("robots.txt: /hu is blocked");

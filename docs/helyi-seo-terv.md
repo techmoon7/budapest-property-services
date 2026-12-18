@@ -86,7 +86,17 @@ Az og:/twitter: title és description mindenhol ugyanez.
 - **Böngésző:** Playwright, 16 oldal, 1366×900 és 390×844 méretben. Nincs konzolhiba, hibás kérés vagy vízszintes túlcsordulás. Az új szakaszokat és linksorokat képernyőképen ellenőriztem.
 - **Sitemap:** a 16 módosított oldal `lastmod` dátuma 2026-12-18.
 
+## Utólagos javítás: elválasztás a kapcsolati linksorban (2026-12-18)
+
+- **Hiba:** a szolgáltatásoldalak kapcsolati kártyájában a kapcsolódó linkek elválasztó nélkül futottak egymás után, és utánuk ugyanabban a sorban folytatódott a „Primary service area …” megjegyzés.
+- **Javítás csak CSS-sel (`styles.css`), a HTML nem változott:**
+  - `.contact-card > a.text-btn { display: inline-block; }`: minden link egy egységként tördelődik.
+  - A `:not(:last-of-type)::after` halvány „·” elválasztót tesz a link végére. Tördeléskor a sor végén marad, a képernyőolvasó nem olvassa fel (`content: "·" / ""`).
+  - `.contact-card > a.text-btn ~ small { display: block; }`: a megjegyzés külön sorba kerül.
+- **Ellenőrzés:**
+  - Playwright, 14 szolgáltatásoldal, 1366×900, 820×1180 és 390×844 méretben, a forráson és a minifikált buildon is. Minden szomszédos link között ott az elválasztó, a linkek nem fedik egymást, a megjegyzés külön sorban van, nincs túlcsordulás, és a linkek akadálymentes neve változatlan.
+  - A `seo-audit.mjs` ellenőrzi a HTML-szerkezetet és a három CSS-szabályt; elrontott másolaton mindhárom jelez.
+
 ## Nyitott
 
-- A szolgáltatásoldalak kapcsolati linksorában a linkek elválasztó nélkül, egymás után futnak. Ez már a módosítás előtt is így volt, a javítása designváltozás lenne.
 - A hatást 4–8 hét múlva érdemes a Search Console-ban visszanézni (megjelenés, CTR, helyezés).
