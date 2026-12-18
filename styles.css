@@ -1303,6 +1303,26 @@ details[open] .disclosure-link {
   justify-content: center;
 }
 
+/* Related-page links in the service-page contact card: each link wraps as one
+   unit, a muted middle dot (hidden from screen readers) separates them and stays
+   at the end of the line, and the service-area note starts on its own line. */
+.contact-card > a.text-btn {
+  display: inline-block;
+}
+
+.contact-card > a.text-btn:not(:last-of-type)::after {
+  display: inline-block;
+  margin-inline: 0.5em 0.15em;
+  color: var(--muted);
+  font-weight: 700;
+  content: "·";
+  content: "·" / "";
+}
+
+.contact-card > a.text-btn ~ small {
+  display: block;
+}
+
 .service-page .footer {
   display: flex;
   align-items: center;

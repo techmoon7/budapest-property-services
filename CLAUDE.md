@@ -82,6 +82,7 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
   - Az og:/twitter: címek egyeznek a title-lel és a descriptionnel.
   - A Service `description` egyezik a meta descriptionnel.
   - A főoldal `<main>` részéből link vezet az ezermester-, a takarítás- és a külföldi tulajdonosos oldalra.
+  - A szolgáltatásoldalak kapcsolati kártyájában a kapcsolódó linkek a kártya közvetlen `a.text-btn` elemei maradjanak, a „·” elválasztót a CSS teszi közéjük.
   - Mindezt a `seo-audit.mjs` ellenőrzi.
 
 ## Szezonális effekt: hulló hópelyhek
