@@ -111,6 +111,20 @@ for (const page of pages) {
   if (!attr(descriptions[0] || "", "content").trim()) fail(`${page.file}: meta description is empty`);
   if (/<meta\s+name=["']keywords["']/i.test(head)) fail(`${page.file}: meta keywords must not be present`);
 
+  // Search snippets: the title fits in 60 characters, the description in 155, and the
+  // social (og:/twitter:) copies repeat them exactly.
+  const titleText = normalizeText(title);
+  const descriptionPlain = normalizeText(descriptionText);
+  if ([...titleText].length > 60) fail(`${page.file}: title is longer than 60 characters (${[...titleText].length})`);
+  if ([...descriptionPlain].length > 155) fail(`${page.file}: meta description is longer than 155 characters (${[...descriptionPlain].length})`);
+  const metaContent = (key, value) => normalizeText(attr(tags(head, new RegExp(`<meta\\s+${key}=["']${value}["'][^>]*>`, "gi"))[0] || "", "content"));
+  if (metaContent("property", "og:title") !== titleText) fail(`${page.file}: og:title does not match the title`);
+  // Legal pages carry no Twitter card; where one exists it must repeat the title and description.
+  const hasTwitterCard = /<meta\s+name=["']twitter:card["']/i.test(head);
+  if (hasTwitterCard && metaContent("name", "twitter:title") !== titleText) fail(`${page.file}: twitter:title does not match the title`);
+  if (metaContent("property", "og:description") !== descriptionPlain) fail(`${page.file}: og:description does not match the meta description`);
+  if (hasTwitterCard && metaContent("name", "twitter:description") !== descriptionPlain) fail(`${page.file}: twitter:description does not match the meta description`);
+
   const robots = tags(head, /<meta\s+name=["']robots["'][^>]*>/gi);
   if (robots.length !== 1 || !/index,\s*follow/i.test(attr(robots[0] || "", "content"))) fail(`${page.file}: robots meta must be index, follow`);
 
@@ -170,10 +184,20 @@ for (const page of pages) {
       // schema.org: inLanguage is not a property of Service (validator error); the page
       // language is already given by <html lang> and hreflang.
       if (node["@type"] === "Service" && "inLanguage" in node) fail(`${page.file}: Service must not carry inLanguage`);
+      if (node["@type"] === "Service" && normalizeText(node.description || "") !== descriptionPlain) {
+        fail(`${page.file}: Service schema description must match the meta description`);
+      }
     }
   }
   if (page.key === "home") {
     if (!jsonTypes.includes("WebSite")) fail(`${page.file}: homepage missing WebSite schema`);
+    // Local SEO: the homepage body links visibly to the handyman, cleaning and
+    // foreign-owner pages (not only through the menu or the footer).
+    const main = html.match(/<main\b[\s\S]*?<\/main>/i)?.[0] || "";
+    for (const key of ["handyman", "cleaning", "foreignOwners"]) {
+      const linked = tags(main, /<a\b[^>]*href=["'][^"']*["'][^>]*>/gi).some((link) => internalFileForHref(page.file, attr(link, "href")) === pages.find((item) => item.key === key && item.lang === page.lang).file);
+      if (!linked) fail(`${page.file}: homepage main content must link to the ${key} page`);
+    }
   } else if (!legalPages.has(page.key)) {
     if (!jsonTypes.includes("Service")) fail(`${page.file}: service page missing Service schema`);
     if (!jsonTypes.includes("BreadcrumbList")) fail(`${page.file}: service page missing BreadcrumbList schema`);
