@@ -67,6 +67,23 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
   - A szolgáltatásoldalak fő képe mind a 14 oldalon kitölti a keretét (nincs üres sáv a panel fölött).
 - **Szabály:** új képet nem töltünk le és nem találunk ki. Galériaképnél a `seo-audit.mjs` ellenőrzi a törölt képeket, a képszámlálókat, a fázis-címkéket, a helyjelölőket, a csúszkákat és a fő kép kitöltését; a `quote-form-tests.mjs` a takarítás-csúszkát és a kert/takarítás festőeffekt hiányát.
 
+## Lezárt feladat: helyi SEO-erősítés (Search Console alapján)
+
+- **Állapot:** kész és ellenőrizve (2026-12-18), a tulajdonos jóváhagyásával. Terv, régi és új címek, ellenőrzés: `docs/helyi-seo-terv.md`.
+- **Eredmény:**
+  - Új title, description és H1 az ezermester-, a takarítás-, a külföldi tulajdonosos oldalpáron és a főoldalakon.
+  - Új tartalom: társasházi szakasz az ezermester-oldalakon, „Which cleaning do you need?” szakasz a takarítás-oldalakon, valamint egy-egy új GYIK a kiszállási területről.
+  - Az angol takarítás-oldalról kikerült a kulcsszóhalmozás.
+  - A Service schema `hasOfferCatalog`-ot kapott (ár nélkül).
+  - Kulcsszavas belső linkek: a főoldalon a „Service pages” sor, a szolgáltatásoldalakon a kapcsolati linksorok.
+- **Ingyenes ajánlat:** az ajánlatkérés ingyenes, ezért a „Free quote” / „ingyenes ajánlat” szerepelhet a szövegben.
+- **Szabály:**
+  - A title legfeljebb 60, a description legfeljebb 155 karakter lehet.
+  - Az og:/twitter: címek egyeznek a title-lel és a descriptionnel.
+  - A Service `description` egyezik a meta descriptionnel.
+  - A főoldal `<main>` részéből link vezet az ezermester-, a takarítás- és a külföldi tulajdonosos oldalra.
+  - Mindezt a `seo-audit.mjs` ellenőrzi.
+
 ## Szezonális effekt: hulló hópelyhek
 
 - **Mikor:** december 1. és február 6. között (a látogató helyi dátuma szerint, minden évben magától), **minden oldalbetöltéskor és újratöltéskor**. 59 másodperc hóesés végig ugyanolyan sűrűn (a pelyhek folyamatosan újraindulnak felülről), utána 1 másodperc alatt elhalványul, és a réteg kikerül a DOM-ból (összesen kb. 60 mp).
