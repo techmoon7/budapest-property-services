@@ -454,6 +454,9 @@ for (const url of sitemapUrls) {
     ...fs.readdirSync(root).filter((name) => name.endsWith(".html")),
     ...fs.readdirSync(path.join(root, "hu")).filter((name) => name.endsWith(".html")).map((name) => `hu/${name}`),
   ];
+  // The owner asked (2026-12-27) that the two imprint pages are not touched at all, so
+  // they keep the earlier 4 s bootstrap until that decision changes.
+  const frozenImprints = new Set(["impresszum.html", "hu/impresszum.html"]);
   for (const file of htmlFiles) {
     const html = read(file);
     if (!/<[^>]*\sdata-reveal(?=[\s>=\/])/i.test(html)) continue;
@@ -462,9 +465,9 @@ for (const url of sitemapUrls) {
     if (!bootstrap) fail(`${file}: uses data-reveal but the bps-reveal bootstrap is missing from <head>`);
     else if (
       !bootstrap.includes("bps-reveal-ready") ||
-      !bootstrap.includes("setTimeout(off,1500)") ||
+      !bootstrap.includes(frozenImprints.has(file) ? "setTimeout(off,4000)" : "setTimeout(off,1500)") ||
       !bootstrap.includes('addEventListener("error"') ||
-      !bootstrap.includes("e.filename")
+      (!frozenImprints.has(file) && !bootstrap.includes("e.filename"))
     ) {
       // Full audit 2026-12-27 (F2): a slow or crashing script.js must not keep the page
       // blank for long. Show the content after 1.5 s, or at once when script.js fails to
