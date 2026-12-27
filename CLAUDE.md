@@ -85,6 +85,32 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
   - A szolgáltatásoldalak kapcsolati kártyájában a kapcsolódó linkek a kártya közvetlen `a.text-btn` elemei maradjanak, a „·” elválasztót a CSS teszi közéjük.
   - Mindezt a `seo-audit.mjs` ellenőrzi.
 
+## Lezárt feladat: audit-javítások (2026-12-27)
+
+- **Állapot:** kész és ellenőrizve, a tulajdonos jóváhagyásával élesítve. A teljes audit jelentése: `docs/teljes-audit-2026-12-27.md` (a `claude/teljes-audit-2026-12-27` branchen).
+- **Első kör (F1–F5):**
+  - olvasható űrlapszövegek;
+  - egyszeri WhatsApp-nyitás;
+  - 1,5 mp-es biztonsági időzítő;
+  - JS nélkül letiltott főoldali űrlap;
+  - angol adatkezelési tájékoztató (`privacy-notice.html`).
+- **Második kör:**
+  - ragadós fejléc a főoldalon is;
+  - WebP a galériákban;
+  - festés-oldalpár címe és H1-e;
+  - skip link;
+  - egyszer szereplő e-mail-cím.
+- **Az impresszumok** (`impresszum.html`, `hu/impresszum.html`) a tulajdonos kérésére változatlanok: régi, 4 mp-es időzítő, nincs adatkezelési link és skip link. Az ellenőrző scriptek ezt kivételként kezelik.
+- **Szabály:**
+  - A `body` (állapotosztállyal is, pl. `body.nav-menu-open`) nem kaphat `overflow: hidden/auto/scroll` szabályt, csak `clip`-et, különben a ragadós fejléc elgördül. A mobilmenü görgetészára a `html`-en van.
+  - Új oldal `<body>`-ja a saját nyelvű skip linkkel kezdődik: `<a class="skip-link" href="#top">Skip to content</a>` / `Ugrás a tartalomra`. A `<main id="top">` a célja.
+  - Új oldal láblécében legyen link a saját nyelvű adatkezelési tájékoztatóra.
+  - A kapcsolati részben az e-mail-cím csak egyszer látszik, a telefonszám alatti nagy sorban, `@<wbr>` töréssel.
+  - Új galériakép (`script.js`) csak akkor kerülhet be, ha megvannak a WebP-változatai (`assets/<név>-<szélesség>w.webp`). A szokásostól (480/800/1200/1600) eltérő szélességeket a `webpWidthsExceptions` sorolja fel.
+  - Minden szolgáltatásoldal címében (a cégnéven kívül) és H1-ében szerepeljen Budapest.
+  - A magyar szöveg magázó.
+  - Mindezt a `seo-audit.mjs` és a `quote-form-tests.mjs` ellenőrzi.
+
 ## Szezonális effekt: hulló hópelyhek
 
 - **Mikor:** december 1. és február 6. között (a látogató helyi dátuma szerint, minden évben magától), **minden oldalbetöltéskor és újratöltéskor**. 59 másodperc hóesés végig ugyanolyan sűrűn (a pelyhek folyamatosan újraindulnak felülről), utána 1 másodperc alatt elhalványul, és a réteg kikerül a DOM-ból (összesen kb. 60 mp).

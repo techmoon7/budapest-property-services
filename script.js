@@ -1018,12 +1018,12 @@
       submit: "Folytatás WhatsAppon",
       submitEmail: "Küldés emailben",
       emailSubjectPrefix: "Árajánlatkérés",
-      note: "A WhatsApp vagy az email megnyílik az alábbi adatokkal. Küldés előtt ott csatold a fotókat.",
+      note: "A WhatsApp vagy az email megnyílik az alábbi adatokkal. Küldés előtt ott csatolja a fotókat.",
       required: "Kötelező",
       requiredError: "Kérjük, töltse ki ezt a mezőt.",
       consentError: "Kérjük, erősítse meg, mielőtt folytatja.",
-      statusOpening: "Megnyílik a WhatsApp. Az üzenet elküldése előtt csatold a fotókat.",
-      statusOpeningEmail: "Megnyílik az email alkalmazás. Az üzenet elküldése előtt csatold a fotókat.",
+      statusOpening: "Megnyílik a WhatsApp. Az üzenet elküldése előtt csatolja a fotókat.",
+      statusOpeningEmail: "Megnyílik az email alkalmazás. Az üzenet elküldése előtt csatolja a fotókat.",
       counter: (count, max) => `${count} / ${max}`,
       messageGreeting: "Üdvözlöm! Ajánlatot szeretnék kérni a Budapest Property Servicestől.",
       messageLabels: {
@@ -1745,13 +1745,27 @@
     return heroLightbox;
   };
 
+  // The lightboxes show a page image large. The page image's src is only its JPG fallback, so
+  // take over its WebP srcset and let the browser pick the copy that fits the screen.
+  const showInLightbox = (modalImage, image) => {
+    const srcset = image.getAttribute("srcset");
+    if (srcset) {
+      modalImage.sizes = "(max-width: 820px) 100vw, 90vw";
+      modalImage.srcset = srcset;
+    } else {
+      modalImage.removeAttribute("srcset");
+      modalImage.removeAttribute("sizes");
+    }
+    modalImage.src = image.src || image.currentSrc;
+  };
+
   const openHeroLightbox = (image, opener) => {
     const modal = ensureHeroLightbox();
     const modalImage = modal.querySelector("img");
     const panel = modal.querySelector(".panel");
 
     heroLightboxOpener = opener;
-    modalImage.src = image.src || image.currentSrc;
+    showInLightbox(modalImage, image);
     modalImage.alt = image.alt || "";
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
@@ -4224,7 +4238,7 @@
     const navButtons = gardenGalleryModal.querySelectorAll("[data-garden-gallery-step]");
     const captionText = item.querySelector("figcaption")?.innerText?.trim() || image.alt || "";
 
-    modalImage.src = image.src || image.currentSrc;
+    showInLightbox(modalImage, image);
     modalImage.alt = image.alt || "";
     caption.textContent = captionText;
     counter.textContent = `${gardenGalleryIndex + 1} / ${items.length}`;
@@ -4371,7 +4385,7 @@
     const navButtons = cleaningGalleryModal.querySelectorAll("[data-cleaning-gallery-step]");
     const captionText = item.querySelector("figcaption")?.innerText?.trim() || image.alt || "";
 
-    modalImage.src = image.src || image.currentSrc;
+    showInLightbox(modalImage, image);
     modalImage.alt = image.alt || "";
     caption.textContent = captionText;
     counter.textContent = `${cleaningGalleryIndex + 1} / ${items.length}`;
@@ -4914,7 +4928,6 @@
           <button class="btn primary quote-submit" type="submit" data-quote-submit>${quoteEscape(text.submit)}</button>
           <button class="btn quote-submit-email" type="button" data-quote-submit-email>${quoteEscape(text.submitEmail)}</button>
         </div>
-        ${copyEmailWidget(lang)}
         <p class="quote-status" data-quote-status role="status" aria-live="polite" aria-atomic="true"></p>
       </form>
     `;
@@ -5064,16 +5077,6 @@
       });
     });
   };
-
-  const copyEmailIcon =
-    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><path d="M4 16V5a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="2"></path></svg>';
-
-  const copyEmailWidget = (lang = currentLang()) => `
-    <span class="copy-email">
-      <span class="copy-email-address">${quoteEscape(contactEmail)}</span>
-      <button type="button" class="copy-email-btn" data-email-copy-action aria-label="${quoteEscape(t("emailCopyLabel", lang))}">${copyEmailIcon}</button>
-    </span>
-  `;
 
   const syncTextNodes = (lang) => {
     applyPageLanguage(lang);
@@ -5333,6 +5336,60 @@
       return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
     };
 
+    // Gallery images: every assets/*.jpg or *.png shown here also exists as WebP at
+    // assets/<name>-<width>w.webp. Most have 480/800/1200/1600 px copies; the others are listed.
+    // scripts/seo-audit.mjs checks this list against the files. With srcset and sizes the
+    // browser loads the copy that fits the screen instead of the 1600 px JPG (kept as src).
+    const webpWidthsDefault = [480, 800, 1200, 1600];
+    const webpWidthsExceptions = {
+      "budapest-courtyard-garden-1": [480, 800, 1200, 1500],
+      "budapest-courtyard-garden-2": [480, 800, 1200, 1500],
+      "budapest-courtyard-garden-3": [480, 800, 1200, 1500],
+      "budapest-gallery-airbnb-before-1": [480, 800, 1067],
+      "budapest-gallery-drywall-process-2": [480, 800, 1067],
+      "budapest-gallery-drywall-process-3": [480, 800, 1067],
+      "budapest-gallery-handyman-after-2": [480, 800, 1067],
+      "budapest-gallery-handyman-after-4": [480, 800, 1067],
+      "budapest-gallery-handyman-before-1": [480, 800, 1067],
+      "budapest-gallery-handyman-before-3": [480, 800, 1067],
+      "budapest-gallery-handyman-process-2": [480, 800, 1067],
+      "budapest-gallery-office-before-3": [480, 800, 1067],
+      "budapest-gallery-painting-before-1": [480, 800, 1067],
+      "budapest-gallery-painting-process-1": [480, 800, 1067],
+      "garden-maintenance-hero-garden": [480, 800, 1200, 1500]
+    };
+    const webpSrcset = (id) => {
+      const match = /^assets\/(.+)\.(?:jpe?g|png)$/.exec(id);
+      if (!match) return "";
+      const widths = webpWidthsExceptions[match[1]] || webpWidthsDefault;
+      return widths.map((width) => `${img(`assets/${match[1]}-${width}w.webp`)} ${width}w`).join(", ");
+    };
+    // Display widths measured at 1366, 820 and 390 px viewports (desktop, tablet, phone).
+    const gallerySizes = {
+      stage: "(max-width: 820px) 100vw, 75vw",
+      zoomed: "1600px",
+      panel: "(max-width: 820px) 100vw, 640px",
+      large: "(max-width: 820px) 100vw, 90vw",
+      thumb: "(max-width: 820px) 25vw, 160px",
+      dot: "72px",
+    };
+    const imgSources = (id, sizes) => {
+      const srcset = webpSrcset(id);
+      return `src="${img(id)}"${srcset ? ` srcset="${srcset}" sizes="${sizes}"` : ""}`;
+    };
+    const setImgSources = (image, id, sizes) => {
+      const srcset = webpSrcset(id);
+      if (srcset) {
+        image.sizes = sizes;
+        image.srcset = srcset;
+      } else {
+        image.removeAttribute("srcset");
+        image.removeAttribute("sizes");
+      }
+      const src = img(id, 2000);
+      if (image.src !== new URL(src, document.baseURI).href) image.src = src;
+    };
+
     const state = {
       lang: window.BPS_I18N?.currentLang?.() || window.BPS_I18N?.routeLanguage?.() || "en",
       gallery: [],
@@ -5427,11 +5484,12 @@
       const id = options.id || "compare";
       const hintId = options.hintId || `${id}-hint`;
       const className = options.className || "";
+      const sizes = options.sizes || gallerySizes.panel;
       const initial = 50;
       return `
         <div class="compare ${className}" id="${id}" data-compare role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${initial}" aria-valuetext="${compareValueText(initial)}" aria-label="${compareText("compareSliderName")}" aria-describedby="${hintId}">
-          <img class="after" src="${img(item.after, 1600)}" alt="${tx(item.title)} - ${compareText("compareAfter")}" draggable="false">
-          <img class="before" src="${img(item.before, 1600)}" alt="${tx(item.title)} - ${compareBeforeLabel(item)}" draggable="false">
+          <img class="after" ${imgSources(item.after, sizes)} alt="${tx(item.title)} - ${compareText("compareAfter")}" draggable="false">
+          <img class="before" ${imgSources(item.before, sizes)} alt="${tx(item.title)} - ${compareBeforeLabel(item)}" draggable="false">
           <span class="label compare-label left">${compareBeforeLabel(item)}</span>
           <span class="label compare-label right">${compareText("compareAfter")}</span>
           <span class="handle" aria-hidden="true"></span>
@@ -6024,13 +6082,13 @@
             <button class="carousel-arrow carousel-prev" type="button" data-carousel-prev="${id}" aria-label="${state.lang === "hu" ? "Előző kép" : "Previous image"}">‹</button>
             <div class="carousel-viewport">
               <div class="carousel-track">
-                ${images.map((p, i) => `<button class="carousel-slide" type="button" data-slide="${i}" data-phase="${p[1]}"><img src="${img(p[0], isModal ? 1100 : 520)}" alt="${photoCaption(p)}" loading="${isModal && i === 0 ? "eager" : "lazy"}" decoding="async"><span class="slide-caption"><b>${phaseText(p[1])}</b><span>${photoCaption(p)}</span></span></button>`).join("")}
+                ${images.map((p, i) => `<button class="carousel-slide" type="button" data-slide="${i}" data-phase="${p[1]}"><img ${imgSources(p[0], gallerySizes.panel)} alt="${photoCaption(p)}" loading="${isModal && i === 0 ? "eager" : "lazy"}" decoding="async"><span class="slide-caption"><b>${phaseText(p[1])}</b><span>${photoCaption(p)}</span></span></button>`).join("")}
               </div>
             </div>
             <button class="carousel-arrow carousel-next" type="button" data-carousel-next="${id}" aria-label="${state.lang === "hu" ? "Következő kép" : "Next image"}">›</button>
           </div>
           <div class="carousel-thumbs">
-            ${images.map((p, i) => `<button type="button" data-carousel-dot="${id}" data-slide-to="${i}" data-phase="${p[1]}" aria-label="${phaseText(p[1])} ${i + 1}: ${photoCaption(p)}"><img src="${img(p[0], 180)}" alt="" loading="lazy" decoding="async"></button>`).join("")}
+            ${images.map((p, i) => `<button type="button" data-carousel-dot="${id}" data-slide-to="${i}" data-phase="${p[1]}" aria-label="${phaseText(p[1])} ${i + 1}: ${photoCaption(p)}"><img ${imgSources(p[0], gallerySizes.dot)} alt="" loading="lazy" decoding="async"></button>`).join("")}
           </div>
         </div>`;
     };
@@ -6170,7 +6228,7 @@
               hasProjectComparison(item)
                 ? `${compareMarkup(item, { id: "compare", hintId: "compareHint" })}
             <button class="btn compare-fullscreen-btn" type="button" data-full-comparison="${index}">${compareText("viewFullComparison")}</button>`
-                : `<div class="case-preview single-image modal-single-preview"><img src="${img(item.cover, 1400)}" alt="${tx(item.title)}" loading="eager" decoding="async"><span class="inspect-icon" aria-hidden="true"></span></div>`
+                : `<div class="case-preview single-image modal-single-preview"><img ${imgSources(item.cover, gallerySizes.panel)} alt="${tx(item.title)}" loading="eager" decoding="async"><span class="inspect-icon" aria-hidden="true"></span></div>`
             }
             <div class="phase-filter">
               <button class="active" data-phase-filter="all">${state.lang === "hu" ? "Összes kép" : "All photos"}</button>
@@ -6233,7 +6291,7 @@
       document.getElementById("galleryInner").innerHTML = `
         <div class="gallery-layout comparison-lightbox-layout">
           <div class="gallery-main comparison-main">
-            ${compareMarkup(item, { id: "fullCompare", hintId: "fullCompareHint", className: "compare-large" })}
+            ${compareMarkup(item, { id: "fullCompare", hintId: "fullCompareHint", className: "compare-large", sizes: gallerySizes.large })}
           </div>
           <aside class="gallery-info comparison-info">
             <small class="eyebrow">${tx(item.title)}</small>
@@ -6625,7 +6683,7 @@
             <small class="eyebrow">${state.lang === "hu" ? "Képgaléria" : "Image gallery"}</small>
             <h2 id="galleryModalTitle">${title}</h2>
             <p>${state.lang === "hu" ? "A képek különböző helyszínekről származó példák, nem egyetlen munka lépései. Lapozzon a képek között, húzza oldalra mobilon, vagy nagyítsa ki a részleteket; a konkrét feladatot mindig a helyszín saját fotói alapján egyeztetjük." : "The images are examples from different properties, not the steps of a single job. Browse with the arrows, swipe on mobile or zoom in to inspect details; the actual scope is always agreed from photos of the specific property."}</p>
-            <div class="thumb-grid" id="thumbs">${photos.map((p, i) => `<button type="button" data-thumb="${i}" aria-label="${photoCaption(p)}"><img src="${img(p[0], 420)}" alt="" loading="lazy" decoding="async"><span class="thumb-zoom" aria-hidden="true"></span></button>`).join("")}</div>
+            <div class="thumb-grid" id="thumbs">${photos.map((p, i) => `<button type="button" data-thumb="${i}" aria-label="${photoCaption(p)}"><img ${imgSources(p[0], gallerySizes.thumb)} alt="" loading="lazy" decoding="async"><span class="thumb-zoom" aria-hidden="true"></span></button>`).join("")}</div>
           </aside>
         </div>`;
       window.BPS_I18N?.applyPageLanguage?.();
@@ -6651,8 +6709,7 @@
       const current = state.gallery[state.galleryIndex];
       const [id, phase] = current;
       const galleryImg = document.getElementById("galleryImg");
-      const nextSrc = img(id, 2000);
-      if (galleryImg.src !== new URL(nextSrc, document.baseURI).href) galleryImg.src = nextSrc;
+      setImgSources(galleryImg, id, gallerySizes.stage);
       galleryImg.alt = photoCaption(current);
       document.getElementById("counter").textContent = `${state.galleryIndex + 1} / ${state.gallery.length} - ${phaseText(phase)}`;
       document.getElementById("galleryCaption").innerHTML = `<b>${phaseText(phase)}</b><span>${photoCaption(current)}</span>`;
@@ -6682,6 +6739,9 @@
     const setGalleryZoom = (zoom, originX = 0, originY = 0) => {
       const previous = state.galleryZoom;
       state.galleryZoom = Math.max(1, Math.min(4, Number(zoom)));
+      // Zoomed in: switch to the largest copy so details stay sharp (showGallery resets it).
+      const zoomImage = document.getElementById("galleryImg");
+      if (state.galleryZoom > 1 && zoomImage?.srcset && zoomImage.sizes !== gallerySizes.zoomed) zoomImage.sizes = gallerySizes.zoomed;
       if (state.galleryZoom === 1) {
         state.galleryPanX = 0;
         state.galleryPanY = 0;
@@ -6709,8 +6769,7 @@
       if (state.gallery.length < 2) return;
       [-1, 1].forEach((offset) => {
         const photo = state.gallery[(state.galleryIndex + offset + state.gallery.length) % state.gallery.length];
-        const preload = new Image();
-        preload.src = img(photo[0], 2000);
+        setImgSources(new Image(), photo[0], gallerySizes.stage);
       });
     };
 

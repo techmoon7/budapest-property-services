@@ -2929,8 +2929,10 @@ body[data-page="cleaning-services"] .service-hero-visual > img {
   display: none;
 }
 
-html.nav-menu-open,
-body.nav-menu-open {
+/* Lock page scrolling on the root only. overflow: hidden on body would make body a scroll
+   container: the sticky .header would jump back to its place at the top of the document,
+   taking the fixed mobile menu (positioned inside the header) out of view. */
+html.nav-menu-open {
   overflow: hidden;
 }
 
@@ -4705,7 +4707,7 @@ body:not(.service-page) .project-card.rich.featured .body {
 
 /* Header navigation fallback: no JavaScript, or script.js failed / has not started.
    html.bps-reveal is set by the inline <head> bootstrap while JS runs and removed again
-   if script.js errors or has not started within 4s; script.js marks the header with
+   if script.js errors or has not started within 1.5 s; script.js marks the header with
    data-nav-events-bound once it has built the menu. So these rules never apply while the
    enhanced menu works, and otherwise turn the navigation into a plain, wrapping link list
    on a second header row (all widths). */

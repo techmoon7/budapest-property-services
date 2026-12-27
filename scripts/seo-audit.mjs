@@ -626,6 +626,25 @@ for (const url of sitemapUrls) {
   if (/<script[^>]*\ssrc="[^"]*script\.js/.test(read("404.html"))) fail("404.html: must not load script.js (no snowfall there)");
 }
 
+// Next round 2026-12-27 (painting pair, like the local-SEO round): every service page names
+// Budapest in its title (not only in the brand "Budapest Property Services") and in its H1;
+// the painting pair also names the service in both.
+{
+  const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  for (const page of pages.filter((item) => item.key !== "home" && !legalPages.has(item.key))) {
+    const html = read(page.file);
+    const title = text(html.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "").replace(/Budapest Property Services/g, "");
+    const h1 = text(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || "");
+    if (!/Budapest/.test(title)) fail(`${page.file}: title must name Budapest outside the brand name`);
+    if (!/budapest/i.test(h1)) fail(`${page.file}: H1 must name Budapest`);
+  }
+  const painting = { "painting-wall-repairs-budapest.html": /Painting/i, "hu/szobafestes-faljavitas-budapest.html": /Szobafestés/i };
+  for (const [file, service] of Object.entries(painting)) {
+    const html = read(file);
+    if (!service.test(html.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "") || !service.test(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || "")) fail(`${file}: title and H1 must name the service`);
+  }
+}
+
 // Service-page contact card: the related-page links are direct children of the card
 // (after the Google link, before the service-area note), and styles.css separates them
 // with a muted middle dot hidden from screen readers and puts the note on its own line.
@@ -665,6 +684,95 @@ for (const url of sitemapUrls) {
   for (const [selector, color] of Object.entries(expected)) {
     if (!new RegExp(`color:\\s*${escape(color)};`).test(ruleFor(selector))) fail(`styles.css: ${selector} must set color: ${color} (readable on the light quote card)`);
   }
+}
+
+// Next round 2026-12-27 (sticky header): the header stays at the top on every page. Any
+// overflow other than visible/clip on body (alone or with a state class such as
+// body.nav-menu-open) turns body into a scroll container, and the sticky .header then scrolls
+// away (as it did on the homepage) or jumps out of view with the open mobile menu.
+// The open mobile menu locks scrolling on html instead. body.modal-open is left as it is:
+// the modal covers the whole page, so the header is not visible while it is open.
+{
+  const bodySelector = /^body(?:[.:[][^\s>+~]*)?$/;
+  for (const file of ["styles-base.css", "styles.css"]) {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selectors = match[1].split(",").map((part) => part.trim());
+      if (!selectors.some((selector) => bodySelector.test(selector) && selector !== "body.modal-open")) continue;
+      const bad = match[2].match(/overflow(?:-x|-y)?\s*:\s*(hidden|auto|scroll)/);
+      if (bad) fail(`${file}: "${selectors.join(", ")}" sets ${bad[0]}; use clip (or lock html) so the sticky header keeps working`);
+    }
+  }
+  if (!/html\.nav-menu-open\s*\{[^}]*overflow:\s*hidden;/.test(read("styles.css"))) fail("styles.css: the open mobile menu must lock scrolling with html.nav-menu-open { overflow: hidden; }");
+  const header = read("styles-base.css").replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:^|\n)\.header\s*\{([^}]*)\}/)?.[1] || "";
+  if (!/position:\s*sticky;/.test(header) || !/top:\s*0;/.test(header)) fail("styles-base.css: .header must stay position: sticky; top: 0");
+}
+
+// Next round 2026-12-27 (gallery WebP): script.js gives every gallery image a srcset with the
+// existing WebP copies (assets/<name>-<width>w.webp). Its width list must match the files,
+// no gallery <img> may fall back to a bare src, and the lightboxes take over the page
+// image's srcset instead of loading only its JPG src.
+{
+  const js = read("script.js");
+  const defaults = js.match(/const webpWidthsDefault = \[([^\]]*)\]/)?.[1];
+  const exceptionsBlock = js.match(/const webpWidthsExceptions = \{([\s\S]*?)\n\s*\};/)?.[1];
+  if (!defaults || exceptionsBlock === undefined) {
+    fail("script.js: webpWidthsDefault / webpWidthsExceptions not found");
+  } else {
+    const parse = (list) => list.split(",").map((value) => Number(value.trim())).filter(Boolean);
+    const exceptions = Object.fromEntries([...exceptionsBlock.matchAll(/"([^"]+)":\s*\[([^\]]*)\]/g)].map((m) => [m[1], parse(m[2])]));
+    const files = fs.readdirSync(path.join(root, "assets"));
+    const sources = [...new Set([...js.matchAll(/"(assets\/[^"?]+\.(?:jpe?g|png))"/g)].map((m) => m[1]))];
+    for (const source of sources) {
+      const name = path.basename(source).replace(/\.(?:jpe?g|png)$/, "");
+      const actual = files
+        .map((file) => file.match(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)w\\.webp$`))?.[1])
+        .filter(Boolean)
+        .map(Number)
+        .sort((a, b) => a - b);
+      const expected = (exceptions[name] || parse(defaults)).slice().sort((a, b) => a - b);
+      if (actual.join() !== expected.join()) fail(`script.js: WebP widths for ${source} are ${expected.join("/") || "none"}, files have ${actual.join("/") || "none"}`);
+    }
+    for (const name of Object.keys(exceptions)) {
+      if (!sources.some((source) => path.basename(source).startsWith(`${name}.`))) fail(`script.js: webpWidthsExceptions lists ${name}, which no gallery uses`);
+    }
+  }
+  if (/src="\$\{img\(/.test(js.replace(/const imgSources = [\s\S]*?\n    \};/, ""))) fail("script.js: a gallery <img> uses a bare src; use imgSources() so it gets the WebP srcset");
+  if ((js.match(/showInLightbox\(modalImage, image\)/g) || []).length !== 3) fail("script.js: the hero, garden and cleaning lightboxes must use showInLightbox()");
+  if (/modalImage\.src = image\.src/.test(js.replace(/const showInLightbox[\s\S]*?\n  \};/, ""))) fail("script.js: a lightbox loads only the JPG src; use showInLightbox()");
+}
+
+// Next round 2026-12-27 (skip link): every page except the two untouched imprints starts its
+// <body> with a "Skip to content" link in its own language that jumps to <main id="top">;
+// styles-base.css keeps it out of view until it gets keyboard focus.
+{
+  const frozen = new Set(["impresszum.html", "hu/impresszum.html"]);
+  const label = { en: "Skip to content", hu: "Ugrás a tartalomra" };
+  for (const file of [...pages.map((page) => page.file), "404.html"]) {
+    if (frozen.has(file)) continue;
+    const html = read(file);
+    const lang = html.match(/<html lang="([a-z]+)"/)?.[1] || "en";
+    if (!new RegExp(`<body[^>]*>\\s*<a class="skip-link" href="#top">${label[lang]}</a>`).test(html)) fail(`${file}: <body> must start with <a class="skip-link" href="#top">${label[lang]}</a>`);
+    if (!/<main id="top"[ >]/.test(html)) fail(`${file}: skip-link target <main id="top"> missing`);
+  }
+  const base = read("styles-base.css");
+  if (!/\.skip-link \{[^}]*position: absolute;[^}]*transform: translateY\(/.test(base) || !/\.skip-link:focus \{\s*transform: none;/.test(base)) fail("styles-base.css: .skip-link must stay out of view until :focus");
+}
+
+// Next round 2026-12-27 (contact card): the email address is shown once, in the large line
+// under the phone number (with a <wbr> after "@" so it never breaks mid-word); the quote form
+// and the row after the "Send an email" button no longer repeat it. The mailto button stays.
+{
+  for (const page of pages) {
+    const html = read(page.file);
+    if (!html.includes('id="contact"')) continue;
+    const shown = (html.match(/class="copy-email-address"/g) || []).length;
+    if (shown !== 1) fail(`${page.file}: the email address must be shown once in the contact card, found ${shown}`);
+    if (!html.includes('<span class="copy-email contact-email"><span class="copy-email-address">contactcreativefabrication@<wbr>gmail.com</span>')) fail(`${page.file}: large email line must break after "@" (<wbr>)`);
+    if (!html.includes('href="mailto:contactcreativefabrication@gmail.com"')) fail(`${page.file}: mailto link missing`);
+  }
+  if (/copy-email-address/.test(read("script.js"))) fail("script.js: the quote form must not repeat the email address");
+  if (/word-break:\s*break-all/.test(read("styles-base.css").match(/\.copy-email-address \{[^}]*\}/)?.[0] || "")) fail("styles-base.css: .copy-email-address must not break mid-word");
 }
 
 // Full audit 2026-12-27 (F4): the privacy notice exists in both languages and every page
