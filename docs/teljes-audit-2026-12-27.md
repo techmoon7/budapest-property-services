@@ -77,11 +77,16 @@ Nincs ilyen tétel.
   - A Csabdi cím csak akkor kerülhet az angol tájékoztatóba, ha engedélyezed: ma a CLAUDE.md csak a 3 meglévő fájlban engedi.
 - **Ehhez kell a döntésed.**
 
-### F5. Az űrlap tájékoztató megjegyzése gyakorlatilag olvashatatlan
+### F5. Az űrlap hibaüzenetei, súgója, számlálója és megjegyzése olvashatatlan
 
-- **Hol:** a `.quote-note` minden űrlapon (18 oldal). Ok: `styles.css` 656–660. sor (`.contact p { color: rgba(255,250,242,.76) }`) felülírja a 819. sor `.quote-note { color: var(--green2) }` szabályát, mert erősebb a szelektora.
-- **Mi a hiba:** a „WhatsApp or email will open with the details below. Add your photos there before sending.” / „…Küldés előtt ott csatold a fotókat.” szöveg krémszínű a világos barack háttéren. Kontraszt 1,06:1, a minimum 4,5:1 (axe-core, képernyőképpel ellenőrizve).
-- **Javaslat:** `.contact .quote-note { color: var(--green2); }` vagy `.whatsapp-quote .quote-note`. Csak CSS, a szöveg nem változik.
+- **Hol:** minden ajánlatkérő űrlap (16 oldal). Ok: a `styles.css` 656–660. sorában a `.contact p { color: rgba(255,250,242,.76) }` szabály felülírja a `.quote-help`, `.quote-counter`, `.quote-field-error` és `.quote-note` színét, mert erősebb a szelektora. Mind a négy `<p>` elem a világos űrlapkártyán.
+- **Mi a hiba:**
+  - A mezők hibaüzenetei („Please complete this field” / „Kérjük, töltse ki ezt a mezőt”) krémszínűek a világos háttéren. Hibás kitöltésnél a látogató nem látja, mi a gond.
+  - Ugyanígy olvashatatlan a súgószöveg, a karakterszámláló és a „WhatsApp or email will open…” megjegyzés.
+  - A megjegyzés kontrasztja 1,06:1, a minimum 4,5:1. Ezt az axe-core mérte; a többi szöveget kiszámított színnel és képernyőképpel ellenőriztem.
+  - *Kiegészítés (2026-12-27):* az első változatban csak a megjegyzést írtam; a javítás tervezésekor derült ki, hogy a hibaüzenetek, a súgó és a számláló is érintett.
+- **Javaslat:** erősebb szelektorral (`.whatsapp-quote .quote-…`) visszaállítani a szándékolt színeket. Csak CSS, a szöveg nem változik.
+- **Állapot:** javítva a `claude/audit-javitasok-f1-f5` branchen (az F1–F4-gyel együtt).
 
 ### F6. A főoldalon nem ragad fent a fejléc, a szolgáltatásoldalakon igen
 
@@ -200,7 +205,7 @@ Az asztali 96–97 pont oka az A8 (target-size). A főoldal gzippel kb. 14 KB HT
 - Üres küldéskor a fókusz az első hibás mezőre ugrik, a hibaüzenet az oldal nyelvén jelenik meg.
 - Az aria-szövegek az oldal nyelvén vannak; a másik nyelvű nyelvi link `lang` attribútumot kap.
 - A galéria párbeszédablak címkézett, és benne marad a fókusz.
-- Az F5 és az A6–A8 kivételével az axe-core nem talált hibát.
+- Az F5 és az A6–A8 kivételével az axe-core nem talált hibát (az F5-ből az axe csak a megjegyzést jelezte, mert a hibaüzenetek a mérés idején üresek voltak).
 
 **Űrlap és kapcsolat**
 - Kötelező mezők: név, szolgáltatás, időpont, leírás, hozzájárulás. A hozzáférési információ legfeljebb 500, a leírás legfeljebb 1000 karakter, számlálóval.
