@@ -633,6 +633,29 @@ for (const url of sitemapUrls) {
   if (!/display: block;/.test(rule(".contact-card > a.text-btn ~ small"))) fail("styles.css: the contact card service-area note must start on its own line");
 }
 
+// Full audit 2026-12-27 (F5): the quote form lives in the light card of the dark
+// .contact section. ".contact p" sets cream text, so the form's own <p> texts need
+// selectors stronger than one class, or help text, counters, errors and the note vanish.
+{
+  const css = read("styles.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ruleFor = (selector) => {
+    const match = [...css.matchAll(/\n([^{}\n][^{}]*)\{([^}]*)\}/g)].find((item) =>
+      item[1].split(",").map((part) => part.trim()).includes(selector)
+    );
+    return match?.[2] || "";
+  };
+  const expected = {
+    ".whatsapp-quote .quote-help": "var(--muted)",
+    ".whatsapp-quote .quote-counter": "var(--muted)",
+    ".whatsapp-quote .quote-field-error": "#9a2f22",
+    ".whatsapp-quote .quote-note": "var(--green2)",
+  };
+  for (const [selector, color] of Object.entries(expected)) {
+    if (!new RegExp(`color:\\s*${escape(color)};`).test(ruleFor(selector))) fail(`styles.css: ${selector} must set color: ${color} (readable on the light quote card)`);
+  }
+}
+
 const robots = read("robots.txt");
 if (!/Sitemap:\s*https:\/\/budapestpropertyservices\.hu\/sitemap\.xml/i.test(robots)) fail("robots.txt: missing sitemap directive");
 if (/Disallow:\s*\/hu/i.test(robots)) fail("robots.txt: /hu is blocked");
