@@ -4762,6 +4762,11 @@
     const submitEmail = form.querySelector('[data-quote-submit-email]');
     const status = form.querySelector("[data-quote-status]");
     let started = false;
+    // The homepage ships this form in its static HTML with both send buttons disabled:
+    // without JS a native submit would only reload the page with the visitor's details in
+    // the URL. The buttons work once this script has bound the form.
+    if (submit) submit.disabled = false;
+    if (submitEmail) submitEmail.disabled = false;
 
     const trackStart = () => {
       if (started) return;

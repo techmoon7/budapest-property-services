@@ -579,6 +579,27 @@ const runSnow = ({ width = 1366, hidden = false, inSeason = true, reducedMotion 
   assert.equal(runSnow({ page: "not-found" }).layer, undefined, "no layer on the 404 page");
 }
 
+// Full audit 2026-12-27 (F3): without JS the pre-rendered homepage form must not be
+// sendable (a native GET submit would put the visitor's details into the page URL).
+// Both send buttons ship disabled, a <noscript> note points to the other channels, and
+// bindQuoteForm enables the buttons once it has bound the form.
+[
+  ["index.html", englishHome, "The form needs JavaScript."],
+  ["hu/index.html", hungarianHome, "Az űrlaphoz JavaScript szükséges."],
+].forEach(([file, html, note]) => {
+  const form = html.match(/<form class="whatsapp-quote"[\s\S]*?<\/form>/)?.[0] || "";
+  assert.ok(form, `${file}: the homepage ships the quote form in its static HTML`);
+  assert.match(form, /<button class="btn primary quote-submit" type="submit" data-quote-submit="" disabled>/, `${file}: the static WhatsApp submit button must be disabled`);
+  assert.match(form, /<button class="btn quote-submit-email" type="button" data-quote-submit-email="" disabled>/, `${file}: the static email button must be disabled`);
+  assert.ok(form.includes(`<noscript><p class="quote-note" data-quote-noscript>${note}`), `${file}: the form needs a <noscript> note`);
+});
+{
+  const start = scriptSource.indexOf("const bindQuoteForm = (form, lang) => {");
+  const bindStart = scriptSource.slice(start, scriptSource.indexOf("const trackStart", start));
+  assert.match(bindStart, /if \(submit\) submit\.disabled = false;/, "bindQuoteForm must enable the WhatsApp submit button");
+  assert.match(bindStart, /if \(submitEmail\) submitEmail\.disabled = false;/, "bindQuoteForm must enable the email button");
+}
+
 // Full audit 2026-12-27 (F1): the quote form must open WhatsApp exactly once.
 // window.open(url, "_blank", "noopener") always returns null, so a "noopener" call
 // followed by an "if (!opened)" fallback also navigated the current tab away.
