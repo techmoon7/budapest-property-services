@@ -742,6 +742,39 @@ for (const url of sitemapUrls) {
   if (/modalImage\.src = image\.src/.test(js.replace(/const showInLightbox[\s\S]*?\n  \};/, ""))) fail("script.js: a lightbox loads only the JPG src; use showInLightbox()");
 }
 
+// Next round 2026-12-27 (skip link): every page except the two untouched imprints starts its
+// <body> with a "Skip to content" link in its own language that jumps to <main id="top">;
+// styles-base.css keeps it out of view until it gets keyboard focus.
+{
+  const frozen = new Set(["impresszum.html", "hu/impresszum.html"]);
+  const label = { en: "Skip to content", hu: "Ugrás a tartalomra" };
+  for (const file of [...pages.map((page) => page.file), "404.html"]) {
+    if (frozen.has(file)) continue;
+    const html = read(file);
+    const lang = html.match(/<html lang="([a-z]+)"/)?.[1] || "en";
+    if (!new RegExp(`<body[^>]*>\\s*<a class="skip-link" href="#top">${label[lang]}</a>`).test(html)) fail(`${file}: <body> must start with <a class="skip-link" href="#top">${label[lang]}</a>`);
+    if (!/<main id="top"[ >]/.test(html)) fail(`${file}: skip-link target <main id="top"> missing`);
+  }
+  const base = read("styles-base.css");
+  if (!/\.skip-link \{[^}]*position: absolute;[^}]*transform: translateY\(/.test(base) || !/\.skip-link:focus \{\s*transform: none;/.test(base)) fail("styles-base.css: .skip-link must stay out of view until :focus");
+}
+
+// Next round 2026-12-27 (contact card): the email address is shown once, in the large line
+// under the phone number (with a <wbr> after "@" so it never breaks mid-word); the quote form
+// and the row after the "Send an email" button no longer repeat it. The mailto button stays.
+{
+  for (const page of pages) {
+    const html = read(page.file);
+    if (!html.includes('id="contact"')) continue;
+    const shown = (html.match(/class="copy-email-address"/g) || []).length;
+    if (shown !== 1) fail(`${page.file}: the email address must be shown once in the contact card, found ${shown}`);
+    if (!html.includes('<span class="copy-email contact-email"><span class="copy-email-address">contactcreativefabrication@<wbr>gmail.com</span>')) fail(`${page.file}: large email line must break after "@" (<wbr>)`);
+    if (!html.includes('href="mailto:contactcreativefabrication@gmail.com"')) fail(`${page.file}: mailto link missing`);
+  }
+  if (/copy-email-address/.test(read("script.js"))) fail("script.js: the quote form must not repeat the email address");
+  if (/word-break:\s*break-all/.test(read("styles-base.css").match(/\.copy-email-address \{[^}]*\}/)?.[0] || "")) fail("styles-base.css: .copy-email-address must not break mid-word");
+}
+
 // Full audit 2026-12-27 (F4): the privacy notice exists in both languages and every page
 // except the two imprint pages (which the owner asked to leave untouched) links to the
 // privacy notice in its own language. The bilingual 404 page links to both.

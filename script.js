@@ -1018,12 +1018,12 @@
       submit: "Folytatás WhatsAppon",
       submitEmail: "Küldés emailben",
       emailSubjectPrefix: "Árajánlatkérés",
-      note: "A WhatsApp vagy az email megnyílik az alábbi adatokkal. Küldés előtt ott csatold a fotókat.",
+      note: "A WhatsApp vagy az email megnyílik az alábbi adatokkal. Küldés előtt ott csatolja a fotókat.",
       required: "Kötelező",
       requiredError: "Kérjük, töltse ki ezt a mezőt.",
       consentError: "Kérjük, erősítse meg, mielőtt folytatja.",
-      statusOpening: "Megnyílik a WhatsApp. Az üzenet elküldése előtt csatold a fotókat.",
-      statusOpeningEmail: "Megnyílik az email alkalmazás. Az üzenet elküldése előtt csatold a fotókat.",
+      statusOpening: "Megnyílik a WhatsApp. Az üzenet elküldése előtt csatolja a fotókat.",
+      statusOpeningEmail: "Megnyílik az email alkalmazás. Az üzenet elküldése előtt csatolja a fotókat.",
       counter: (count, max) => `${count} / ${max}`,
       messageGreeting: "Üdvözlöm! Ajánlatot szeretnék kérni a Budapest Property Servicestől.",
       messageLabels: {
@@ -4928,7 +4928,6 @@
           <button class="btn primary quote-submit" type="submit" data-quote-submit>${quoteEscape(text.submit)}</button>
           <button class="btn quote-submit-email" type="button" data-quote-submit-email>${quoteEscape(text.submitEmail)}</button>
         </div>
-        ${copyEmailWidget(lang)}
         <p class="quote-status" data-quote-status role="status" aria-live="polite" aria-atomic="true"></p>
       </form>
     `;
@@ -5078,16 +5077,6 @@
       });
     });
   };
-
-  const copyEmailIcon =
-    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><path d="M4 16V5a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="2"></path></svg>';
-
-  const copyEmailWidget = (lang = currentLang()) => `
-    <span class="copy-email">
-      <span class="copy-email-address">${quoteEscape(contactEmail)}</span>
-      <button type="button" class="copy-email-btn" data-email-copy-action aria-label="${quoteEscape(t("emailCopyLabel", lang))}">${copyEmailIcon}</button>
-    </span>
-  `;
 
   const syncTextNodes = (lang) => {
     applyPageLanguage(lang);

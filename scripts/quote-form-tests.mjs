@@ -579,6 +579,20 @@ const runSnow = ({ width = 1366, hidden = false, inSeason = true, reducedMotion 
   assert.equal(runSnow({ page: "not-found" }).layer, undefined, "no layer on the 404 page");
 }
 
+// Next round 2026-12-27: the Hungarian texts address the visitor formally (magázás), so no
+// informal imperative such as "csatold" may appear in script.js or the Hungarian pages.
+{
+  const informal = /(?<!\p{L})(csatold|küldd|írd|töltsd|nézd|hívj|keress)(?!\p{L})/giu;
+  const files = ["script.js", ...fs.readdirSync("hu").filter((file) => file.endsWith(".html")).map((file) => `hu/${file}`)];
+  for (const file of files) {
+    const found = [...fs.readFileSync(file, "utf8").matchAll(informal)].map((match) => match[0]);
+    assert.deepEqual(found, [], `${file}: informal Hungarian imperative (use the formal form, e.g. "csatolja")`);
+  }
+  assert.match(fs.readFileSync("hu/index.html", "utf8"), /Küldés előtt ott csatolja a fotókat\./, "hu/index.html: the pre-rendered form note must match script.js");
+  // Typo found in the full audit (A2).
+  for (const file of files) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /rendezetebb/, `${file}: typo "rendezetebb" (rendezettebb)`);
+}
+
 // Full audit 2026-12-27 (F3): without JS the pre-rendered homepage form must not be
 // sendable (a native GET submit would put the visitor's details into the page URL).
 // Both send buttons ship disabled, a <noscript> note points to the other channels, and
