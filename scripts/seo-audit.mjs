@@ -667,6 +667,28 @@ for (const url of sitemapUrls) {
   }
 }
 
+// Next round 2026-12-27 (sticky header): the header stays at the top on every page. Any
+// overflow other than visible/clip on body (alone or with a state class such as
+// body.nav-menu-open) turns body into a scroll container, and the sticky .header then scrolls
+// away (as it did on the homepage) or jumps out of view with the open mobile menu.
+// The open mobile menu locks scrolling on html instead. body.modal-open is left as it is:
+// the modal covers the whole page, so the header is not visible while it is open.
+{
+  const bodySelector = /^body(?:[.:[][^\s>+~]*)?$/;
+  for (const file of ["styles-base.css", "styles.css"]) {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selectors = match[1].split(",").map((part) => part.trim());
+      if (!selectors.some((selector) => bodySelector.test(selector) && selector !== "body.modal-open")) continue;
+      const bad = match[2].match(/overflow(?:-x|-y)?\s*:\s*(hidden|auto|scroll)/);
+      if (bad) fail(`${file}: "${selectors.join(", ")}" sets ${bad[0]}; use clip (or lock html) so the sticky header keeps working`);
+    }
+  }
+  if (!/html\.nav-menu-open\s*\{[^}]*overflow:\s*hidden;/.test(read("styles.css"))) fail("styles.css: the open mobile menu must lock scrolling with html.nav-menu-open { overflow: hidden; }");
+  const header = read("styles-base.css").replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:^|\n)\.header\s*\{([^}]*)\}/)?.[1] || "";
+  if (!/position:\s*sticky;/.test(header) || !/top:\s*0;/.test(header)) fail("styles-base.css: .header must stay position: sticky; top: 0");
+}
+
 // Full audit 2026-12-27 (F4): the privacy notice exists in both languages and every page
 // except the two imprint pages (which the owner asked to leave untouched) links to the
 // privacy notice in its own language. The bilingual 404 page links to both.
