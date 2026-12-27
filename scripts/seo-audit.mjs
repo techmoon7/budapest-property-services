@@ -689,6 +689,40 @@ for (const url of sitemapUrls) {
   if (!/position:\s*sticky;/.test(header) || !/top:\s*0;/.test(header)) fail("styles-base.css: .header must stay position: sticky; top: 0");
 }
 
+// Next round 2026-12-27 (gallery WebP): script.js gives every gallery image a srcset with the
+// existing WebP copies (assets/<name>-<width>w.webp). Its width list must match the files,
+// no gallery <img> may fall back to a bare src, and the lightboxes take over the page
+// image's srcset instead of loading only its JPG src.
+{
+  const js = read("script.js");
+  const defaults = js.match(/const webpWidthsDefault = \[([^\]]*)\]/)?.[1];
+  const exceptionsBlock = js.match(/const webpWidthsExceptions = \{([\s\S]*?)\n\s*\};/)?.[1];
+  if (!defaults || exceptionsBlock === undefined) {
+    fail("script.js: webpWidthsDefault / webpWidthsExceptions not found");
+  } else {
+    const parse = (list) => list.split(",").map((value) => Number(value.trim())).filter(Boolean);
+    const exceptions = Object.fromEntries([...exceptionsBlock.matchAll(/"([^"]+)":\s*\[([^\]]*)\]/g)].map((m) => [m[1], parse(m[2])]));
+    const files = fs.readdirSync(path.join(root, "assets"));
+    const sources = [...new Set([...js.matchAll(/"(assets\/[^"?]+\.(?:jpe?g|png))"/g)].map((m) => m[1]))];
+    for (const source of sources) {
+      const name = path.basename(source).replace(/\.(?:jpe?g|png)$/, "");
+      const actual = files
+        .map((file) => file.match(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)w\\.webp$`))?.[1])
+        .filter(Boolean)
+        .map(Number)
+        .sort((a, b) => a - b);
+      const expected = (exceptions[name] || parse(defaults)).slice().sort((a, b) => a - b);
+      if (actual.join() !== expected.join()) fail(`script.js: WebP widths for ${source} are ${expected.join("/") || "none"}, files have ${actual.join("/") || "none"}`);
+    }
+    for (const name of Object.keys(exceptions)) {
+      if (!sources.some((source) => path.basename(source).startsWith(`${name}.`))) fail(`script.js: webpWidthsExceptions lists ${name}, which no gallery uses`);
+    }
+  }
+  if (/src="\$\{img\(/.test(js.replace(/const imgSources = [\s\S]*?\n    \};/, ""))) fail("script.js: a gallery <img> uses a bare src; use imgSources() so it gets the WebP srcset");
+  if ((js.match(/showInLightbox\(modalImage, image\)/g) || []).length !== 3) fail("script.js: the hero, garden and cleaning lightboxes must use showInLightbox()");
+  if (/modalImage\.src = image\.src/.test(js.replace(/const showInLightbox[\s\S]*?\n  \};/, ""))) fail("script.js: a lightbox loads only the JPG src; use showInLightbox()");
+}
+
 // Full audit 2026-12-27 (F4): the privacy notice exists in both languages and every page
 // except the two imprint pages (which the owner asked to leave untouched) links to the
 // privacy notice in its own language. The bilingual 404 page links to both.
