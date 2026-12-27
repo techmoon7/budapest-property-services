@@ -448,7 +448,7 @@ for (const url of sitemapUrls) {
 
 // Scroll reveal must never leave content invisible without JS (or if script.js fails):
 // [data-reveal] is hidden only under html.bps-reveal, which an inline <head> bootstrap
-// sets and removes again if script.js errors or the reveal logic has not started in 4s.
+// sets and removes again if script.js errors or the reveal logic has not started in 1.5 s.
 {
   const htmlFiles = [
     ...fs.readdirSync(root).filter((name) => name.endsWith(".html")),
@@ -460,8 +460,16 @@ for (const url of sitemapUrls) {
     const head = html.match(/<head[\s\S]*?<\/head>/i)?.[0] || "";
     const bootstrap = [...head.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((match) => match[1]).find((code) => code.includes('"bps-reveal"'));
     if (!bootstrap) fail(`${file}: uses data-reveal but the bps-reveal bootstrap is missing from <head>`);
-    else if (!bootstrap.includes("bps-reveal-ready") || !bootstrap.includes("setTimeout(off,4000)") || !bootstrap.includes('addEventListener("error"')) {
-      fail(`${file}: bps-reveal bootstrap is incomplete (needs ready check, error fallback and 4s timeout)`);
+    else if (
+      !bootstrap.includes("bps-reveal-ready") ||
+      !bootstrap.includes("setTimeout(off,1500)") ||
+      !bootstrap.includes('addEventListener("error"') ||
+      !bootstrap.includes("e.filename")
+    ) {
+      // Full audit 2026-12-27 (F2): a slow or crashing script.js must not keep the page
+      // blank for long. Show the content after 1.5 s, or at once when script.js fails to
+      // load (script element error) or throws while running (error event filename).
+      fail(`${file}: bps-reveal bootstrap is incomplete (needs ready check, load and runtime error fallback and 1.5 s timeout)`);
     }
   }
   const baseCss = read("styles-base.css");
