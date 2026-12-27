@@ -30,7 +30,7 @@
       hu: "/hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html",
     },
     impresszum: { en: "/impresszum.html", hu: "/hu/impresszum.html" },
-    privacy: { hu: "/hu/adatkezelesi-tajekoztato.html" },
+    privacy: { en: "/privacy-notice.html", hu: "/hu/adatkezelesi-tajekoztato.html" },
   };
   const routeLookup = new Map();
   Object.entries(routePairs).forEach(([key, pair]) => {

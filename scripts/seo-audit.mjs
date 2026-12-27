@@ -16,7 +16,7 @@ const routes = {
     hu: "/hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html",
   },
   impresszum: { en: "/impresszum.html", hu: "/hu/impresszum.html" },
-  privacy: { hu: "/hu/adatkezelesi-tajekoztato.html" },
+  privacy: { en: "/privacy-notice.html", hu: "/hu/adatkezelesi-tajekoztato.html" },
 };
 
 // Legal pages (imprint, privacy notice) carry no schema and are not service pages.
@@ -398,7 +398,7 @@ for (const url of sitemapUrls) {
     if (panels) fail(`${page.file}: ${panels} other-language (${other}) data-lang-panel element(s) left`);
     const attrs = (html.match(new RegExp(`\\sdata-(?:text|aria)-${other}=`, "g")) || []).length;
     if (attrs) fail(`${page.file}: ${attrs} other-language data-text-${other} / data-aria-${other} attribute(s) left`);
-    // A page without a translation (the privacy notice) links to the other-language homepage.
+    // A page without a translation would link to the other-language homepage.
     const pair = routes[page.key][other] || routes.home[other];
     const fallbackLinks = tags(html, /<a\b[^>]*class=["'][^"']*\blang-fallback\b[^"']*["'][^>]*>/gi);
     if (fallbackLinks.length !== 1) fail(`${page.file}: expected exactly one no-JS language link (.lang-fallback), found ${fallbackLinks.length}`);
@@ -664,6 +664,24 @@ for (const url of sitemapUrls) {
   };
   for (const [selector, color] of Object.entries(expected)) {
     if (!new RegExp(`color:\\s*${escape(color)};`).test(ruleFor(selector))) fail(`styles.css: ${selector} must set color: ${color} (readable on the light quote card)`);
+  }
+}
+
+// Full audit 2026-12-27 (F4): the privacy notice exists in both languages and every page
+// except the two imprint pages (which the owner asked to leave untouched) links to the
+// privacy notice in its own language. The bilingual 404 page links to both.
+{
+  const privacyFile = { en: "privacy-notice.html", hu: "hu/adatkezelesi-tajekoztato.html" };
+  const frozen = new Set(["impresszum.html", "hu/impresszum.html"]);
+  for (const page of pages) {
+    if (frozen.has(page.file)) continue;
+    const footer = read(page.file).match(/<footer[\s\S]*?<\/footer>/)?.[0] || "";
+    const links = tags(footer, /<a\b[^>]*>/gi).map((tag) => internalFileForHref(page.file, attr(tag, "href")));
+    if (!links.includes(privacyFile[page.lang])) fail(`${page.file}: footer must link to the ${page.lang} privacy notice (${privacyFile[page.lang]})`);
+  }
+  const notFound = read("404.html").match(/<footer[\s\S]*?<\/footer>/)?.[0] || "";
+  for (const href of ["/privacy-notice.html", "/hu/adatkezelesi-tajekoztato.html"]) {
+    if (!notFound.includes(`href="${href}"`)) fail(`404.html: footer must link to ${href}`);
   }
 }
 
