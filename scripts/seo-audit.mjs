@@ -16,7 +16,7 @@ const routes = {
     hu: "/hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html",
   },
   impresszum: { en: "/impresszum.html", hu: "/hu/impresszum.html" },
-  privacy: { hu: "/hu/adatkezelesi-tajekoztato.html" },
+  privacy: { en: "/privacy-notice.html", hu: "/hu/adatkezelesi-tajekoztato.html" },
 };
 
 // Legal pages (imprint, privacy notice) carry no schema and are not service pages.
@@ -398,7 +398,7 @@ for (const url of sitemapUrls) {
     if (panels) fail(`${page.file}: ${panels} other-language (${other}) data-lang-panel element(s) left`);
     const attrs = (html.match(new RegExp(`\\sdata-(?:text|aria)-${other}=`, "g")) || []).length;
     if (attrs) fail(`${page.file}: ${attrs} other-language data-text-${other} / data-aria-${other} attribute(s) left`);
-    // A page without a translation (the privacy notice) links to the other-language homepage.
+    // A page without a translation would link to the other-language homepage.
     const pair = routes[page.key][other] || routes.home[other];
     const fallbackLinks = tags(html, /<a\b[^>]*class=["'][^"']*\blang-fallback\b[^"']*["'][^>]*>/gi);
     if (fallbackLinks.length !== 1) fail(`${page.file}: expected exactly one no-JS language link (.lang-fallback), found ${fallbackLinks.length}`);
@@ -448,20 +448,31 @@ for (const url of sitemapUrls) {
 
 // Scroll reveal must never leave content invisible without JS (or if script.js fails):
 // [data-reveal] is hidden only under html.bps-reveal, which an inline <head> bootstrap
-// sets and removes again if script.js errors or the reveal logic has not started in 4s.
+// sets and removes again if script.js errors or the reveal logic has not started in 1.5 s.
 {
   const htmlFiles = [
     ...fs.readdirSync(root).filter((name) => name.endsWith(".html")),
     ...fs.readdirSync(path.join(root, "hu")).filter((name) => name.endsWith(".html")).map((name) => `hu/${name}`),
   ];
+  // The owner asked (2026-12-27) that the two imprint pages are not touched at all, so
+  // they keep the earlier 4 s bootstrap until that decision changes.
+  const frozenImprints = new Set(["impresszum.html", "hu/impresszum.html"]);
   for (const file of htmlFiles) {
     const html = read(file);
     if (!/<[^>]*\sdata-reveal(?=[\s>=\/])/i.test(html)) continue;
     const head = html.match(/<head[\s\S]*?<\/head>/i)?.[0] || "";
     const bootstrap = [...head.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((match) => match[1]).find((code) => code.includes('"bps-reveal"'));
     if (!bootstrap) fail(`${file}: uses data-reveal but the bps-reveal bootstrap is missing from <head>`);
-    else if (!bootstrap.includes("bps-reveal-ready") || !bootstrap.includes("setTimeout(off,4000)") || !bootstrap.includes('addEventListener("error"')) {
-      fail(`${file}: bps-reveal bootstrap is incomplete (needs ready check, error fallback and 4s timeout)`);
+    else if (
+      !bootstrap.includes("bps-reveal-ready") ||
+      !bootstrap.includes(frozenImprints.has(file) ? "setTimeout(off,4000)" : "setTimeout(off,1500)") ||
+      !bootstrap.includes('addEventListener("error"') ||
+      (!frozenImprints.has(file) && !bootstrap.includes("e.filename"))
+    ) {
+      // Full audit 2026-12-27 (F2): a slow or crashing script.js must not keep the page
+      // blank for long. Show the content after 1.5 s, or at once when script.js fails to
+      // load (script element error) or throws while running (error event filename).
+      fail(`${file}: bps-reveal bootstrap is incomplete (needs ready check, load and runtime error fallback and 1.5 s timeout)`);
     }
   }
   const baseCss = read("styles-base.css");
@@ -631,6 +642,47 @@ for (const url of sitemapUrls) {
   const separator = rule(".contact-card > a.text-btn:not(:last-of-type)::after");
   if (!separator.includes('content: "·" / "";') || !/color: var\(--muted\);/.test(separator)) fail("styles.css: contact card related links need a muted middle-dot separator hidden from screen readers");
   if (!/display: block;/.test(rule(".contact-card > a.text-btn ~ small"))) fail("styles.css: the contact card service-area note must start on its own line");
+}
+
+// Full audit 2026-12-27 (F5): the quote form lives in the light card of the dark
+// .contact section. ".contact p" sets cream text, so the form's own <p> texts need
+// selectors stronger than one class, or help text, counters, errors and the note vanish.
+{
+  const css = read("styles.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ruleFor = (selector) => {
+    const match = [...css.matchAll(/\n([^{}\n][^{}]*)\{([^}]*)\}/g)].find((item) =>
+      item[1].split(",").map((part) => part.trim()).includes(selector)
+    );
+    return match?.[2] || "";
+  };
+  const expected = {
+    ".whatsapp-quote .quote-help": "var(--muted)",
+    ".whatsapp-quote .quote-counter": "var(--muted)",
+    ".whatsapp-quote .quote-field-error": "#9a2f22",
+    ".whatsapp-quote .quote-note": "var(--green2)",
+  };
+  for (const [selector, color] of Object.entries(expected)) {
+    if (!new RegExp(`color:\\s*${escape(color)};`).test(ruleFor(selector))) fail(`styles.css: ${selector} must set color: ${color} (readable on the light quote card)`);
+  }
+}
+
+// Full audit 2026-12-27 (F4): the privacy notice exists in both languages and every page
+// except the two imprint pages (which the owner asked to leave untouched) links to the
+// privacy notice in its own language. The bilingual 404 page links to both.
+{
+  const privacyFile = { en: "privacy-notice.html", hu: "hu/adatkezelesi-tajekoztato.html" };
+  const frozen = new Set(["impresszum.html", "hu/impresszum.html"]);
+  for (const page of pages) {
+    if (frozen.has(page.file)) continue;
+    const footer = read(page.file).match(/<footer[\s\S]*?<\/footer>/)?.[0] || "";
+    const links = tags(footer, /<a\b[^>]*>/gi).map((tag) => internalFileForHref(page.file, attr(tag, "href")));
+    if (!links.includes(privacyFile[page.lang])) fail(`${page.file}: footer must link to the ${page.lang} privacy notice (${privacyFile[page.lang]})`);
+  }
+  const notFound = read("404.html").match(/<footer[\s\S]*?<\/footer>/)?.[0] || "";
+  for (const href of ["/privacy-notice.html", "/hu/adatkezelesi-tajekoztato.html"]) {
+    if (!notFound.includes(`href="${href}"`)) fail(`404.html: footer must link to ${href}`);
+  }
 }
 
 const robots = read("robots.txt");

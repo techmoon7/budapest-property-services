@@ -30,7 +30,7 @@
       hu: "/hu/ingatlankezeles-kulfoldi-tulajdonosoknak-budapest.html",
     },
     impresszum: { en: "/impresszum.html", hu: "/hu/impresszum.html" },
-    privacy: { hu: "/hu/adatkezelesi-tajekoztato.html" },
+    privacy: { en: "/privacy-notice.html", hu: "/hu/adatkezelesi-tajekoztato.html" },
   };
   const routeLookup = new Map();
   Object.entries(routePairs).forEach(([key, pair]) => {
@@ -4762,6 +4762,11 @@
     const submitEmail = form.querySelector('[data-quote-submit-email]');
     const status = form.querySelector("[data-quote-status]");
     let started = false;
+    // The homepage ships this form in its static HTML with both send buttons disabled:
+    // without JS a native submit would only reload the page with the visitor's details in
+    // the URL. The buttons work once this script has bound the form.
+    if (submit) submit.disabled = false;
+    if (submitEmail) submitEmail.disabled = false;
 
     const trackStart = () => {
       if (started) return;
@@ -4815,8 +4820,20 @@
       if (submit) submit.disabled = true;
       if (status) status.textContent = text.statusOpening;
 
-      const opened = window.open(whatsappUrl, "_blank", "noopener");
-      if (!opened) window.location.href = whatsappUrl;
+      // Open WhatsApp exactly once. window.open(..., "noopener") always returns null, so
+      // the fallback below used to run as well: WhatsApp opened in a new tab AND this tab
+      // navigated away. Drop the opener by hand instead; fall back to this tab only when
+      // the browser really blocked the new tab.
+      const opened = window.open(whatsappUrl, "_blank");
+      if (opened) {
+        try {
+          opened.opener = null;
+        } catch {
+          /* The new tab may already be cross-origin; it cannot reach this page then. */
+        }
+      } else {
+        window.location.href = whatsappUrl;
+      }
 
       window.setTimeout(() => {
         delete form.dataset.quoteOpening;

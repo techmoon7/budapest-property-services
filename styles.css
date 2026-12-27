@@ -824,6 +824,22 @@ details[open] .disclosure-link {
   color: var(--green2);
 }
 
+/* The form sits in the light card of the dark .contact section, where ".contact p"
+   (cream text) would otherwise win over the single-class rules above and make the
+   help text, counters, error messages and the note unreadable. */
+.whatsapp-quote .quote-help,
+.whatsapp-quote .quote-counter {
+  color: var(--muted);
+}
+
+.whatsapp-quote .quote-field-error {
+  color: #9a2f22;
+}
+
+.whatsapp-quote .quote-note {
+  color: var(--green2);
+}
+
 .quote-submit {
   width: 100%;
   min-height: 48px;

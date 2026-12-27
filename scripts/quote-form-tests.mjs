@@ -579,6 +579,57 @@ const runSnow = ({ width = 1366, hidden = false, inSeason = true, reducedMotion 
   assert.equal(runSnow({ page: "not-found" }).layer, undefined, "no layer on the 404 page");
 }
 
+// Full audit 2026-12-27 (F3): without JS the pre-rendered homepage form must not be
+// sendable (a native GET submit would put the visitor's details into the page URL).
+// Both send buttons ship disabled, a <noscript> note points to the other channels, and
+// bindQuoteForm enables the buttons once it has bound the form.
+[
+  ["index.html", englishHome, "The form needs JavaScript."],
+  ["hu/index.html", hungarianHome, "Az űrlaphoz JavaScript szükséges."],
+].forEach(([file, html, note]) => {
+  const form = html.match(/<form class="whatsapp-quote"[\s\S]*?<\/form>/)?.[0] || "";
+  assert.ok(form, `${file}: the homepage ships the quote form in its static HTML`);
+  assert.match(form, /<button class="btn primary quote-submit" type="submit" data-quote-submit="" disabled>/, `${file}: the static WhatsApp submit button must be disabled`);
+  assert.match(form, /<button class="btn quote-submit-email" type="button" data-quote-submit-email="" disabled>/, `${file}: the static email button must be disabled`);
+  assert.ok(form.includes(`<noscript><p class="quote-note" data-quote-noscript>${note}`), `${file}: the form needs a <noscript> note`);
+});
+{
+  const start = scriptSource.indexOf("const bindQuoteForm = (form, lang) => {");
+  const bindStart = scriptSource.slice(start, scriptSource.indexOf("const trackStart", start));
+  assert.match(bindStart, /if \(submit\) submit\.disabled = false;/, "bindQuoteForm must enable the WhatsApp submit button");
+  assert.match(bindStart, /if \(submitEmail\) submitEmail\.disabled = false;/, "bindQuoteForm must enable the email button");
+}
+
+// Full audit 2026-12-27 (F1): the quote form must open WhatsApp exactly once.
+// window.open(url, "_blank", "noopener") always returns null, so a "noopener" call
+// followed by an "if (!opened)" fallback also navigated the current tab away.
+{
+  const start = scriptSource.indexOf("const opened = window.open(whatsappUrl");
+  const end = scriptSource.indexOf("window.setTimeout(", start);
+  assert.ok(start > 0 && end > start, "script.js must open the WhatsApp quote with window.open(whatsappUrl, ...)");
+  const openSource = scriptSource.slice(start, end);
+  assert.doesNotMatch(openSource, /noopener/, "window.open must not pass noopener (it makes the call return null)");
+  const runOpen = (returnsWindow) => {
+    const calls = [];
+    const newTab = { opener: "page" };
+    const fakeWindow = {
+      open: (...args) => {
+        calls.push(args);
+        return returnsWindow ? newTab : null;
+      },
+      location: { href: "https://budapestpropertyservices.hu/" },
+    };
+    new Function("window", "whatsappUrl", openSource)(fakeWindow, "https://wa.me/36206671832?text=x");
+    return { calls, newTab, href: fakeWindow.location.href };
+  };
+  const opened = runOpen(true);
+  assert.equal(opened.calls.length, 1, "WhatsApp is opened once");
+  assert.equal(opened.href, "https://budapestpropertyservices.hu/", "the page stays put when the new tab opened");
+  assert.equal(opened.newTab.opener, null, "the new tab cannot reach back to this page");
+  const blocked = runOpen(false);
+  assert.equal(blocked.href, "https://wa.me/36206671832?text=x", "a blocked new tab falls back to this tab");
+}
+
 let opening = false;
 const guardedSubmit = () => {
   if (opening) return false;

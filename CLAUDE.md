@@ -52,7 +52,7 @@ Ezeket a szabályokat minden feladatnál be kell tartani.
 ## Lezárt feladat: a nyelvek szétválasztása
 
 - **Állapot:** kész, mind a 3 lépés ellenőrizve és élesítve. Terv és tapasztalatok: `docs/nyelvek-szetvalasztasa-terv.md`.
-- **Eredmény:** minden URL csak a saját nyelvét tartalmazza (nincs rejtett másik nyelvű `data-lang-panel`, `data-text-*` vagy `data-aria-*`). A nyelvváltó JS-sel a menüből, JS nélkül a `.lang-fallback` linkkel visz a pároldalra (az adatkezelési tájékoztatóról az angol főoldalra).
+- **Eredmény:** minden URL csak a saját nyelvét tartalmazza (nincs rejtett másik nyelvű `data-lang-panel`, `data-text-*` vagy `data-aria-*`). A nyelvváltó JS-sel a menüből, JS nélkül a `.lang-fallback` linkkel visz a pároldalra (az adatkezelési tájékoztató párja 2026-12-27 óta az angol `privacy-notice.html`).
 - **Szabály új oldalhoz:** csak az oldal nyelvén írj szöveget. Kell egy `.lang-fallback` link a pároldalra, közvetlenül a `#langBtn` / `.language-selector` **elé**. A `seo-audit.mjs` mindkettőt ellenőrzi minden oldalon.
 
 ## Lezárt feladat: vizuális frissítés a soproni oldal alapján

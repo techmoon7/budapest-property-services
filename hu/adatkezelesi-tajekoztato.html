@@ -3,11 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>(function(h){h.classList.add("bps-reveal");function off(){if(!h.classList.contains("bps-reveal-ready"))h.classList.remove("bps-reveal")}addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&/\/script\.js(\?|$)/.test(t.src||""))off()},true);setTimeout(off,4000)})(document.documentElement);</script>
+  <script>(function(h){h.classList.add("bps-reveal");function off(){if(!h.classList.contains("bps-reveal-ready"))h.classList.remove("bps-reveal")}var s=/\/script\.js(\?|$)/;addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&s.test(t.src||"")||s.test(e.filename||""))off()},true);setTimeout(off,1500)})(document.documentElement);</script>
   <title>Adatkezelési tájékoztató | Budapest Property Services</title>
   <meta name="description" content="Milyen személyes adatokat kezel a Budapest Property Services weboldal és az ajánlatkérés, milyen célból, meddig, és milyen jogai vannak.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://budapestpropertyservices.hu/hu/adatkezelesi-tajekoztato.html">
+  <link rel="alternate" hreflang="en" href="https://budapestpropertyservices.hu/privacy-notice.html">
+  <link rel="alternate" hreflang="hu" href="https://budapestpropertyservices.hu/hu/adatkezelesi-tajekoztato.html">
+  <link rel="alternate" hreflang="x-default" href="https://budapestpropertyservices.hu/privacy-notice.html">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <meta property="og:title" content="Adatkezelési tájékoztató | Budapest Property Services">
   <meta property="og:description" content="Milyen személyes adatokat kezel a Budapest Property Services weboldal és az ajánlatkérés, milyen célból, meddig, és milyen jogai vannak.">
@@ -35,7 +38,7 @@
       <a href="index.html#contact" data-text-hu="Kapcsolat">Kapcsolat</a>
     </nav>
     <div class="header-actions">
-      <a class="lang lang-fallback" href="../" hreflang="en" lang="en">English</a> <button class="lang" id="langBtn" type="button" data-aria-hu="Switch to English" aria-label="Switch to English">HU / EN</button>
+      <a class="lang lang-fallback" href="../privacy-notice.html" hreflang="en" lang="en">English</a> <button class="lang" id="langBtn" type="button" data-aria-hu="Switch to English" aria-label="Switch to English">HU / EN</button>
       <a class="btn primary" href="tel:+36206671832" data-phone-action data-phone-label>Telefonszám másolása</a>
     </div>
   </header>
