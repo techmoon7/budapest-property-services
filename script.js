@@ -4815,8 +4815,20 @@
       if (submit) submit.disabled = true;
       if (status) status.textContent = text.statusOpening;
 
-      const opened = window.open(whatsappUrl, "_blank", "noopener");
-      if (!opened) window.location.href = whatsappUrl;
+      // Open WhatsApp exactly once. window.open(..., "noopener") always returns null, so
+      // the fallback below used to run as well: WhatsApp opened in a new tab AND this tab
+      // navigated away. Drop the opener by hand instead; fall back to this tab only when
+      // the browser really blocked the new tab.
+      const opened = window.open(whatsappUrl, "_blank");
+      if (opened) {
+        try {
+          opened.opener = null;
+        } catch {
+          /* The new tab may already be cross-origin; it cannot reach this page then. */
+        }
+      } else {
+        window.location.href = whatsappUrl;
+      }
 
       window.setTimeout(() => {
         delete form.dataset.quoteOpening;
