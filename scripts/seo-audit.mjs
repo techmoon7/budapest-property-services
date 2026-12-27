@@ -626,6 +626,25 @@ for (const url of sitemapUrls) {
   if (/<script[^>]*\ssrc="[^"]*script\.js/.test(read("404.html"))) fail("404.html: must not load script.js (no snowfall there)");
 }
 
+// Next round 2026-12-27 (painting pair, like the local-SEO round): every service page names
+// Budapest in its title (not only in the brand "Budapest Property Services") and in its H1;
+// the painting pair also names the service in both.
+{
+  const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  for (const page of pages.filter((item) => item.key !== "home" && !legalPages.has(item.key))) {
+    const html = read(page.file);
+    const title = text(html.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "").replace(/Budapest Property Services/g, "");
+    const h1 = text(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || "");
+    if (!/Budapest/.test(title)) fail(`${page.file}: title must name Budapest outside the brand name`);
+    if (!/budapest/i.test(h1)) fail(`${page.file}: H1 must name Budapest`);
+  }
+  const painting = { "painting-wall-repairs-budapest.html": /Painting/i, "hu/szobafestes-faljavitas-budapest.html": /Szobafestés/i };
+  for (const [file, service] of Object.entries(painting)) {
+    const html = read(file);
+    if (!service.test(html.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "") || !service.test(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || "")) fail(`${file}: title and H1 must name the service`);
+  }
+}
+
 // Service-page contact card: the related-page links are direct children of the card
 // (after the Google link, before the service-area note), and styles.css separates them
 // with a muted middle dot hidden from screen readers and puts the note on its own line.
